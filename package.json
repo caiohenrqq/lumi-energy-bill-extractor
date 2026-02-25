@@ -4,7 +4,10 @@
 	"description": "",
 	"main": "index.js",
 	"scripts": {
-		"start:dev:api": "pnpm --filter api start:dev"
+		"start:dev:api": "pnpm --filter api start:dev",
+		"docker:dev:up": "docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --build",
+		"docker:dev:down": "docker compose -f infrastructure/docker/docker-compose.dev.yml down",
+		"docker:dev:logs": "docker compose -f infrastructure/docker/docker-compose.dev.yml logs -f"
 	},
 	"keywords": [],
 	"author": "",

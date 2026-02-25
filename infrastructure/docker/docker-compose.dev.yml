@@ -1,0 +1,52 @@
+name: lumi-energy-dev
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lumi_energy
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - '5432:5432'
+    volumes:
+      - lumi_postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d lumi_energy']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile.dev
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    env_file:
+      - ../../apps/api/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@database:5432/lumi_energy
+      PNPM_HOME: /pnpm
+      PNPM_STORE_DIR: /pnpm/store
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "300"
+      WATCHPACK_POLLING: "true"
+      TSC_WATCHFILE: UsePolling
+    ports:
+      - '3000:3000'
+    volumes:
+      - ../../:/workspace
+      - lumi_root_node_modules_dev:/workspace/node_modules
+      - lumi_api_node_modules_dev:/workspace/apps/api/node_modules
+      - lumi_pnpm_store_dev:/pnpm/store
+    command: ['pnpm', '--filter', 'api', 'start:dev']
+
+volumes:
+  lumi_postgres_dev_data:
+  lumi_root_node_modules_dev:
+  lumi_api_node_modules_dev:
+  lumi_pnpm_store_dev:
