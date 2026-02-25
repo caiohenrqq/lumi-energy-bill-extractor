@@ -1,42 +1,69 @@
 # Tech Stack
 
-### NestJS + Fastify
-- `NestJS` is the main application framework, giving us modular architecture (controller/service/repository) and good testability.
-- `Fastify` is the HTTP platform adapter for better performance and lower overhead.
+### Purpose
 
-### nestjs-pino
-- `nestjs-pino` integrates the high-performance `pino` logger with NestJS.
-- Provides structured, fast logging with support for request context and easy log enrichment.
+This document defines the selected technologies and why they are used.
+
+# Backend Framework
+
+### NestJS + Fastify
+
+- `NestJS` is the main framework used to organize modules, dependency injection, and testable application layers.
+- `Fastify` is the HTTP adapter used for better performance and lower overhead.
+
+# Logging and Observability
+
+### `nestjs-pino`
+
+- `nestjs-pino` provides structured logging integrated with NestJS.
+- It supports request-level context and efficient JSON logs.
+
+# API Documentation
 
 ### Swagger / OpenAPI
-- Swagger (OpenAPI) is used to document and expose the REST API contract.
-- It provides interactive endpoint documentation for faster integration and testing.
+
+- Swagger is used to expose and document the REST contract.
+- It provides interactive endpoint documentation for integration and validation.
+
+# Data Layer
 
 ### PostgreSQL
-- Primary relational database for invoices, LLM attempts, filters, and dashboard aggregations.
-- Strong fit for indexing and grouped queries required by the reporting endpoints.
+
+- PostgreSQL is the primary relational database.
+- It supports indexes and aggregations required by invoice filtering and dashboards.
 
 ### Prisma
-- ORM and migration tool for schema evolution and type-safe database access in TypeScript.
-- Used to model `invoices` and `llm_attempts` and keep migrations versioned.
+
+- Prisma is used for schema modeling, migrations, and type-safe database access.
+- It maps core entities such as invoices and LLM attempts.
+
+# Validation
 
 ### Zod
-- `Zod` is used for runtime schema validation and parsing.
-- It helps validate LLM responses and request/query payloads with explicit, type-safe rules.
+
+- Zod is used for runtime validation and parsing.
+- It validates environment configuration and structured extraction payloads.
+
+# External AI Provider
+
+### OpenAI (initial provider)
+
+- OpenAI is the initial multimodal provider for PDF extraction.
+- The architecture remains provider-agnostic so providers/models can be replaced with minimal change.
+
+# Tooling
 
 ### Docker
-- Standardized local/dev environment for infrastructure components (especially PostgreSQL).
-- Helps keep setup consistent across machines and future CI/CD pipelines.
 
-### pnpm
-- Package manager for monorepo/workspace dependency management.
-- Fast installs and deterministic lockfile behavior.
+- Docker is used to standardize local infrastructure environments.
+- It helps keep development and CI setup consistent.
 
-### Testing with Jest
-- `Jest` is used for unit and integration/e2e tests.
-- Covers validation rules, derived calculations, retries, persistence, and endpoint behavior.
+### `pnpm`
 
-### LLM Provider: ChatGPT (Primary)
-- ChatGPT is the primary multimodal provider for PDF extraction.
-- The codebase should keep a provider-agnostic abstraction so the model/provider can be swapped later with minimal impact.
+- `pnpm` manages workspace dependencies and lockfile consistency.
+- It provides fast and deterministic installs.
 
+### Jest
+
+- Jest is used for unit and integration/e2e tests.
+- It validates core behaviors such as validation, calculations, retries, and endpoint behavior.
