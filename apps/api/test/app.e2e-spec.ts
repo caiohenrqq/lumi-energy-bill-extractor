@@ -1,25 +1,37 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
-import request from 'supertest';
-import { App } from 'supertest/types';
+import { Test, type TestingModule } from '@nestjs/testing';
+import {
+	FastifyAdapter,
+	type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
 import { AppModule } from './../src/app.module';
 
-describe('AppController (e2e)', () => {
-  let app: INestApplication<App>;
+describe('System (e2e)', () => {
+	let app: NestFastifyApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+	beforeEach(async () => {
+		process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
+		process.env.OPENAI_API_KEY ??= 'test-key';
 
-    app = moduleFixture.createNestApplication();
-    await app.init();
-  });
+		const moduleFixture: TestingModule = await Test.createTestingModule({
+			imports: [AppModule],
+		}).compile();
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/')
-      .expect(200)
-      .expect('Hello World!');
-  });
+		app = moduleFixture.createNestApplication<NestFastifyApplication>(
+			new FastifyAdapter(),
+		);
+		app.setGlobalPrefix('api');
+		await app.init();
+		await app.getHttpAdapter().getInstance().ready();
+	});
+
+	afterEach(async () => {
+		await app.close();
+	});
+
+	it('/api/health (GET)', () => {
+		return app.inject({ method: 'GET', url: '/api/health' }).then((response) => {
+			expect(response.statusCode).toBe(200);
+			expect(response.json()).toEqual({ status: 'ok' });
+		});
+	});
 });

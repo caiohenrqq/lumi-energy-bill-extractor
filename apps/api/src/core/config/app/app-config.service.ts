@@ -1,0 +1,43 @@
+import type { AppEnv } from '@core/config/env/env.config';
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+@Injectable()
+export class AppConfigService {
+	constructor(
+		@Inject(ConfigService)
+		private readonly config: ConfigService<AppEnv, true>,
+	) {}
+
+	get nodeEnv() {
+		return this.config.getOrThrow('NODE_ENV', { infer: true });
+	}
+
+	get port() {
+		return this.config.getOrThrow('PORT', { infer: true });
+	}
+
+	get maxUploadMb() {
+		return this.config.getOrThrow('MAX_UPLOAD_MB', { infer: true });
+	}
+
+	get isProduction() {
+		return this.nodeEnv === 'production';
+	}
+
+	get isDeveloper() {
+		return this.nodeEnv === 'development';
+	}
+
+	get logLevel(): 'debug' | 'info' {
+		return this.isProduction ? 'info' : 'debug';
+	}
+
+	get swaggerEnabled() {
+		return !this.isProduction;
+	}
+
+	get uploadFileSizeLimitBytes() {
+		return this.maxUploadMb * 1024 * 1024;
+	}
+}
