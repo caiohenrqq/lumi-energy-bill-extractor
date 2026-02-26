@@ -1,3 +1,10 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - prisma
+  - '@prisma/engines'
+  - '@nestjs/core'
+  - '@scarf/scarf'
+  - unrs-resolver
