@@ -21,6 +21,10 @@ export class AppConfigService {
 		return this.config.getOrThrow('MAX_UPLOAD_MB', { infer: true });
 	}
 
+	get databaseUrl() {
+		return this.config.getOrThrow('DATABASE_URL', { infer: true });
+	}
+
 	get isProduction() {
 		return this.nodeEnv === 'production';
 	}
