@@ -21,6 +21,26 @@ Each feature lives inside `src/modules/<feature>` and is split by concern:
 - `domain`
 - `infrastructure`
 
+## Reference Feature Structure (`bills`)
+
+```text
+src/modules/bills/
+├── presentation/
+│   ├── bills.controller.ts
+│   └── dto/
+├── application/
+│   ├── services/
+│   └── ports/
+├── domain/
+│   ├── entities/
+│   └── errors/
+├── infrastructure/
+│   └── repositories/
+└── bills.module.ts
+```
+
+This is the baseline for small-to-medium features: minimal layers, clear dependencies, no extra abstraction unless justified by concrete complexity.
+
 # Layer Responsibilities
 
 ### `presentation` (HTTP layer)
@@ -32,6 +52,7 @@ This layer is responsible for:
 - Translating use-case results/errors to HTTP responses.
 
 This layer must not contain business rules.
+Controllers in this layer call application services only, never repositories directly.
 
 ### `application` (use-case layer)
 
@@ -42,6 +63,7 @@ This layer is responsible for:
 - Invoking domain services and repository/provider ports.
 
 This layer coordinates behavior but should keep core rule definitions in `domain`.
+Repository contracts (ports) are defined here to keep infrastructure behind explicit interfaces.
 
 ### `domain` (business rules layer)
 
@@ -50,7 +72,6 @@ This layer is responsible for:
 - Entities and value objects.
 - Domain services and policies.
 - Domain errors and invariants.
-- Domain-level interfaces (ports).
 
 This layer must be framework-agnostic:
 
@@ -68,6 +89,7 @@ This layer is responsible for:
 - Any external systems or SDK bindings.
 
 This layer implements interfaces defined by `application` and/or `domain`.
+For persistence, Prisma repository implementations live here and are bound to application ports in each feature module.
 
 # Global Folders
 
@@ -101,6 +123,7 @@ Use `shared` only for truly reusable semantics. Feature-specific code must stay 
 
 - `presentation` -> `application`
 - `application` -> `domain`
+- `application` -> `application` ports (own module)
 - `infrastructure` -> (`application` and `domain` interfaces)
 
 ### Disallowed dependency direction

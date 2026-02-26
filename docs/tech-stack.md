@@ -4,6 +4,15 @@
 
 This document defines the selected technologies and why they are used.
 
+# Architecture Pattern
+
+### Clean Architecture (minimal)
+
+- Features are organized with strict layers: `presentation`, `application`, `domain`, `infrastructure`.
+- `domain` is framework-agnostic and contains only pure business rules/entities/errors.
+- `application` exposes use-cases and repository ports.
+- `infrastructure` implements ports (for example, Prisma repositories).
+
 # Backend Framework
 
 ### NestJS + Fastify
