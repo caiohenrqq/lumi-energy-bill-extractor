@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProcessingStatus {
+  PENDING
+  SUCCESS
+  FAILURE
+}
+
+enum LlmAttemptStatus {
+  SUCCESS
+  FAILURE
+}
+
+model Bill {
+  id                String           @id @default(uuid()) @db.Uuid
+  sha256            String           @unique
+  originalFilename  String           @map("original_filename")
+  fileSizeBytes     BigInt           @map("file_size_bytes")
+  mimeType          String?          @map("mime_type")
+  storageKey        String?          @map("storage_key")
+  status            ProcessingStatus @default(PENDING)
+  
+  customerNumber     String?         @map("customer_number")
+  referenceMonth     String?         @map("reference_month")
+  referenceMonthDate DateTime?       @map("reference_month_date") @db.Date
+  extractedJson      Json?           @map("extracted_json")
+
+  energyConsumptionKwh  Decimal?     @map("energy_consumption_kwh") @db.Decimal(14, 3)
+  energyCompensatedKwh  Decimal?     @map("energy_compensated_kwh") @db.Decimal(14, 3)
+  totalValueWithoutGd   Decimal?     @map("total_value_without_gd") @db.Decimal(14, 2)
+  gdSavings             Decimal?     @map("gd_savings") @db.Decimal(14, 2)
+
+  lastErrorCode     String?          @map("last_error_code")
+  lastErrorMessage  String?          @map("last_error_message")
+
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  llmAttempts       LlmAttempt[]
+
+  @@map("bills")
+  @@index([customerNumber])
+  @@index([referenceMonthDate])
+  @@index([customerNumber, referenceMonthDate])
+  @@index([createdAt])
+}
+
+model LlmAttempt {
+  id              String           @id @default(uuid()) @db.Uuid
+  billId          String           @map("bill_id") @db.Uuid
+  attemptNumber   Int              @map("attempt_number")
+  provider        String
+  model           String
+  requestId       String?          @map("request_id")
+  durationMs      Int?             @map("duration_ms")
+  tokensInput     Int?             @map("tokens_input")
+  tokensOutput    Int?             @map("tokens_output")
+  status          LlmAttemptStatus
+  errorCode       String?          @map("error_code")
+  errorMessage    String?          @map("error_message")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  bill            Bill             @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@unique([billId, attemptNumber])
+  @@map("llm_attempts")
+}
