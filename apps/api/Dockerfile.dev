@@ -4,7 +4,7 @@ WORKDIR /workspace
 
 RUN corepack enable
 RUN apt-get update \
-	&& apt-get install -y --no-install-recommends dumb-init procps \
+	&& apt-get install -y --no-install-recommends dumb-init procps openssl libssl3 \
 	&& rm -rf /var/lib/apt/lists/*
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
