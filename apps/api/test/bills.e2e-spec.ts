@@ -1,0 +1,126 @@
+import { PrismaService } from '@core/database/prisma.service';
+import multipart from '@fastify/multipart';
+import { BillsService } from '@modules/bills/application/services/bills.service';
+import {
+	FastifyAdapter,
+	type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { AppModule } from './../src/app.module';
+
+const buildMultipartBody = (input: {
+	fieldName: string;
+	fileName: string;
+	mimeType: string;
+	content: Buffer;
+	boundary: string;
+}): Buffer => {
+	const header = Buffer.from(
+		`--${input.boundary}\r\n` +
+			`Content-Disposition: form-data; name="${input.fieldName}"; filename="${input.fileName}"\r\n` +
+			`Content-Type: ${input.mimeType}\r\n\r\n`,
+	);
+	const footer = Buffer.from(`\r\n--${input.boundary}--\r\n`);
+	return Buffer.concat([header, input.content, footer]);
+};
+
+describe('Bills (e2e)', () => {
+	let app: NestFastifyApplication;
+	const uploadBillMock = jest.fn();
+
+	beforeEach(async () => {
+		process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
+		process.env.OPENAI_API_KEY ??= 'test-key';
+
+		const moduleFixture: TestingModule = await Test.createTestingModule({
+			imports: [AppModule],
+		})
+			.overrideProvider(PrismaService)
+			.useValue({})
+			.overrideProvider(BillsService)
+			.useValue({
+				uploadBill: uploadBillMock,
+			})
+			.compile();
+
+		app = moduleFixture.createNestApplication<NestFastifyApplication>(
+			new FastifyAdapter(),
+		);
+		await app.register(multipart, { limits: { fileSize: 1024 * 1024 } });
+		app.setGlobalPrefix('api');
+		await app.init();
+		await app.getHttpAdapter().getInstance().ready();
+	});
+
+	afterEach(async () => {
+		uploadBillMock.mockReset();
+		await app.close();
+	});
+
+	it('POST /api/bills uploads valid pdf file and returns response', async () => {
+		uploadBillMock.mockResolvedValue({
+			duplicated: false,
+			bill: {
+				id: 'bill-1',
+				status: 'PENDING',
+				sha256: 'hash',
+				originalFilename: 'invoice.pdf',
+				fileSizeBytes: BigInt(9),
+				mimeType: 'application/pdf',
+				storageKey: 'hash.pdf',
+				createdAt: new Date('2026-01-01T00:00:00.000Z'),
+				updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+			},
+		});
+
+		const boundary = 'test-boundary';
+		const body = buildMultipartBody({
+			fieldName: 'file',
+			fileName: 'invoice.pdf',
+			mimeType: 'application/pdf',
+			content: Buffer.from('%PDF-test', 'ascii'),
+			boundary,
+		});
+
+		const response = await app.inject({
+			method: 'POST',
+			url: '/api/bills',
+			payload: body,
+			headers: {
+				'content-type': `multipart/form-data; boundary=${boundary}`,
+			},
+		});
+
+		expect(response.statusCode).toBe(201);
+		expect(response.json()).toMatchObject({
+			id: 'bill-1',
+			status: 'PENDING',
+			duplicated: false,
+			fileSizeBytes: '9',
+		});
+		expect(uploadBillMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('POST /api/bills returns 400 when multipart field is not file', async () => {
+		const boundary = 'test-boundary-invalid';
+		const body = buildMultipartBody({
+			fieldName: 'document',
+			fileName: 'invoice.pdf',
+			mimeType: 'application/pdf',
+			content: Buffer.from('%PDF-test', 'ascii'),
+			boundary,
+		});
+
+		const response = await app.inject({
+			method: 'POST',
+			url: '/api/bills',
+			payload: body,
+			headers: {
+				'content-type': `multipart/form-data; boundary=${boundary}`,
+			},
+		});
+
+		expect(response.statusCode).toBe(400);
+		expect(uploadBillMock).not.toHaveBeenCalled();
+	});
+});
