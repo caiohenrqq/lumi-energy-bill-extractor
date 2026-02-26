@@ -5,9 +5,12 @@
 	"main": "index.js",
 	"scripts": {
 		"start:dev:api": "pnpm --filter api start:dev",
-		"docker:dev:up": "docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --build",
+		"docker:dev:up": "docker compose -f infrastructure/docker/docker-compose.dev.yml up -d",
+		"docker:dev:build": "docker compose -f infrastructure/docker/docker-compose.dev.yml build",
 		"docker:dev:down": "docker compose -f infrastructure/docker/docker-compose.dev.yml down",
-		"docker:dev:logs": "docker compose -f infrastructure/docker/docker-compose.dev.yml logs -f"
+		"docker:dev:logs": "docker compose -f infrastructure/docker/docker-compose.dev.yml logs -f",
+		"docker:dev:sync-deps": "docker compose -f infrastructure/docker/docker-compose.dev.yml exec -T api sh -lc 'CI=true pnpm install --frozen-lockfile && pnpm --filter api prisma:generate'",
+		"docker:dev:reset": "docker compose -f infrastructure/docker/docker-compose.dev.yml down -v && docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --build"
 	},
 	"keywords": [],
 	"author": "",
