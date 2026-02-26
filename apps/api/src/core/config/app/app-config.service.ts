@@ -1,6 +1,8 @@
+// biome-ignore assist/source/organizeImports: <node: breaks biome organizeImports>
 import type { AppEnv } from '@core/config/env/env.config';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { resolve } from 'node:path';
 
 @Injectable()
 export class AppConfigService {
@@ -19,6 +21,13 @@ export class AppConfigService {
 
 	get maxUploadMb() {
 		return this.config.getOrThrow('MAX_UPLOAD_MB', { infer: true });
+	}
+
+	get uploadDir() {
+		return resolve(
+			process.cwd(),
+			this.config.getOrThrow('UPLOAD_DIR', { infer: true }),
+		);
 	}
 
 	get databaseUrl() {
