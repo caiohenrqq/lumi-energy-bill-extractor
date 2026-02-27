@@ -54,7 +54,7 @@ describe('Bills (e2e)', () => {
 
 	afterEach(async () => {
 		uploadBillMock.mockReset();
-		await app.close();
+		if (app) await app.close();
 	});
 
 	it('POST /api/bills uploads valid pdf file and returns response', async () => {
