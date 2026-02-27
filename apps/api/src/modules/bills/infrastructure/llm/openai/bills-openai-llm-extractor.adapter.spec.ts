@@ -1,6 +1,7 @@
-import { AppConfigService } from '@core/config/app/app-config.service';
 import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
+import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
+import type OpenAI from 'openai';
 import { BillsOpenAiLlmExtractorAdapter } from './bills-openai-llm-extractor.adapter';
 
 type MockClient = {
@@ -10,11 +11,6 @@ type MockClient = {
 };
 
 describe('BillsOpenAiLlmExtractorAdapter', () => {
-	const createAppConfig = (): AppConfigService =>
-		({
-			openAiApiKey: 'test-key',
-		}) as unknown as AppConfigService;
-
 	const createClient = (): MockClient => ({
 		responses: {
 			create: jest.fn(),
@@ -22,11 +18,13 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 	});
 
 	it('describes extractor identity', () => {
-		const adapter = new BillsOpenAiLlmExtractorAdapter(createAppConfig());
+		const adapter = new BillsOpenAiLlmExtractorAdapter(
+			createClient() as unknown as OpenAI,
+		);
 
 		expect(adapter.describe()).toEqual({
-			provider: 'openai',
-			model: 'gpt-4.1',
+			provider: OPENAI_PROVIDER,
+			model: OPENAI_MODEL,
 		});
 	});
 
@@ -34,7 +32,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		const client = createClient();
 		client.responses.create.mockResolvedValue({
 			output_text: '{"customer_number":"123"}',
-			model: 'gpt-4.1',
+			model: OPENAI_MODEL,
 			usage: {
 				input_tokens: 111,
 				output_tokens: 222,
@@ -42,8 +40,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		});
 
 		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			createAppConfig(),
-			client,
+			client as unknown as OpenAI,
 		);
 		const result = await adapter.extractFromPdf({
 			pdf: Buffer.from('%PDF-1.7', 'ascii'),
@@ -58,12 +55,12 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 				inputTokens: 111,
 				outputTokens: 222,
 			},
-			model: 'gpt-4.1',
-			provider: 'openai',
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
 		});
 		expect(client.responses.create).toHaveBeenCalledWith(
 			expect.objectContaining({
-				model: 'gpt-4.1',
+				model: OPENAI_MODEL,
 				text: expect.objectContaining({
 					format: expect.objectContaining({
 						type: 'json_schema',
@@ -81,8 +78,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		});
 
 		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			createAppConfig(),
-			client,
+			client as unknown as OpenAI,
 		);
 		const result = await adapter.extractFromPdf({
 			pdf: Buffer.from('%PDF-1.7', 'ascii'),
@@ -99,8 +95,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		client.responses.create.mockRejectedValue(new Error('provider down'));
 
 		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			createAppConfig(),
-			client,
+			client as unknown as OpenAI,
 		);
 
 		await expect(
@@ -121,8 +116,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		});
 
 		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			createAppConfig(),
-			client,
+			client as unknown as OpenAI,
 		);
 
 		await expect(

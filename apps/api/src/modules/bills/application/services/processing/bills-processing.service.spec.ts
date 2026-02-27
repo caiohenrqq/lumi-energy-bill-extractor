@@ -7,6 +7,7 @@ import {
 } from '@modules/bills/application/ports/bills-repository.port';
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
 import { BadRequestException } from '@nestjs/common';
+import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
 import type { PinoLogger } from 'nestjs-pino';
 
 const createBillRecord = (overrides?: Partial<BillRecord>): BillRecord => ({
@@ -45,8 +46,8 @@ describe('BillsProcessingService', () => {
 		};
 		llmExtractor = {
 			describe: jest.fn().mockReturnValue({
-				provider: 'openai',
-				model: 'gpt-4.1',
+				provider: OPENAI_PROVIDER,
+				model: OPENAI_MODEL,
 			}),
 			extractFromPdf: jest.fn(),
 		};
@@ -88,8 +89,8 @@ describe('BillsProcessingService', () => {
 			},
 			raw: '{}',
 			usage: { inputTokens: 1, outputTokens: 1 },
-			model: 'gpt-4.1',
-			provider: 'openai',
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
 		});
 
 		const result = await service.processPendingBill(
@@ -137,8 +138,8 @@ describe('BillsProcessingService', () => {
 				},
 				raw: '{}',
 				usage: { inputTokens: 1, outputTokens: 1 },
-				model: 'gpt-4.1',
-				provider: 'openai',
+				model: OPENAI_MODEL,
+				provider: OPENAI_PROVIDER,
 			});
 
 		const result = await service.processPendingBill(
@@ -206,8 +207,8 @@ describe('BillsProcessingService', () => {
 			},
 			raw: '{}',
 			usage: { inputTokens: 10, outputTokens: 20 },
-			model: 'gpt-4.1',
-			provider: 'openai',
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
 		});
 
 		await expect(

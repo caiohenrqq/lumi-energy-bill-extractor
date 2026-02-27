@@ -5,9 +5,9 @@ import {
 	Optional,
 	ServiceUnavailableException,
 } from '@nestjs/common';
+import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
 import OpenAI from 'openai';
 
-const OPENAI_MODEL = 'gpt-4.1';
 const OPENAI_CLIENT = 'OPENAI_CLIENT';
 
 type OpenAiClient = {
@@ -50,7 +50,7 @@ export class LlmHealthService {
 
 			return {
 				status: 'ok',
-				provider: 'openai',
+				provider: OPENAI_PROVIDER,
 				model: OPENAI_MODEL,
 				durationMs: Date.now() - startedAt,
 			};
@@ -59,7 +59,7 @@ export class LlmHealthService {
 				code: 'LLM_HEALTH_CHECK_FAILED',
 				message: 'Failed to reach LLM provider with current configuration.',
 				error: error instanceof Error ? error.message : 'unknown error',
-				provider: 'openai',
+				provider: OPENAI_PROVIDER,
 				model: OPENAI_MODEL,
 				durationMs: Date.now() - startedAt,
 			});

@@ -1,63 +1,39 @@
-import { AppConfigService } from '@core/config/app/app-config.service';
 import type {
 	BillLlmExtractionResult,
+	BillsLlmExtractorIdentity,
 	BillsLlmExtractorPort,
 	ExtractBillFromPdfInput,
 } from '@modules/bills/application/ports/bills-llm-extractor.port';
-import {
-	BadRequestException,
-	Inject,
-	Injectable,
-	Optional,
-} from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
+import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
 import OpenAI from 'openai';
 import { BILLS_EXTRACTION_PROMPT } from '../constants/bills-extraction-prompt';
 import { BILLS_EXTRACTION_SCHEMA } from '../constants/bills-extraction-schema';
-
-const OPENAI_MODEL = 'gpt-4.1';
-const OPENAI_CLIENT = 'OPENAI_CLIENT';
-
-type OpenAiResponseUsage = {
-	input_tokens?: number | null;
-	output_tokens?: number | null;
-};
+import { OPENAI_CLIENT } from './openai.module';
 
 type OpenAiResponse = {
 	output_text?: string;
 	model?: string;
-	usage?: OpenAiResponseUsage | null;
-};
-
-type OpenAiClient = {
-	responses: {
-		create(input: unknown): Promise<OpenAiResponse>;
-	};
+	usage?: {
+		input_tokens?: number | null;
+		output_tokens?: number | null;
+	} | null;
 };
 
 @Injectable()
 export class BillsOpenAiLlmExtractorAdapter implements BillsLlmExtractorPort {
-	private readonly client: OpenAiClient;
-
-	describe() {
+	describe(): BillsLlmExtractorIdentity {
 		return {
-			provider: 'openai' as const,
+			provider: OPENAI_PROVIDER,
 			model: OPENAI_MODEL,
 		};
 	}
 
 	constructor(
-		private readonly appConfig: AppConfigService,
-		@Optional()
 		@Inject(OPENAI_CLIENT)
-		client?: OpenAiClient,
-	) {
-		this.client =
-			client ??
-			new OpenAI({
-				apiKey: this.appConfig.openAiApiKey,
-			});
-	}
+		private readonly client: OpenAI,
+	) {}
 
 	async extractFromPdf(
 		input: ExtractBillFromPdfInput,
@@ -126,7 +102,7 @@ export class BillsOpenAiLlmExtractorAdapter implements BillsLlmExtractorPort {
 				outputTokens: response.usage?.output_tokens ?? null,
 			},
 			model: response.model ?? OPENAI_MODEL,
-			provider: 'openai',
+			provider: OPENAI_PROVIDER,
 		};
 	}
 }
