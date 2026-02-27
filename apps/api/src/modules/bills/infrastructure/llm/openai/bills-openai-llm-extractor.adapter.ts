@@ -7,7 +7,6 @@ import type {
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
 import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
-import OpenAI from 'openai';
 import { BILLS_EXTRACTION_PROMPT } from '../constants/bills-extraction-prompt';
 import { BILLS_EXTRACTION_SCHEMA } from '../constants/bills-extraction-schema';
 import { OPENAI_CLIENT } from './openai.module';
@@ -21,6 +20,12 @@ type OpenAiResponse = {
 	} | null;
 };
 
+export type OpenAiResponsesClient = {
+	responses: {
+		create(input: unknown): Promise<OpenAiResponse>;
+	};
+};
+
 @Injectable()
 export class BillsOpenAiLlmExtractorAdapter implements BillsLlmExtractorPort {
 	describe(): BillsLlmExtractorIdentity {
@@ -32,7 +37,7 @@ export class BillsOpenAiLlmExtractorAdapter implements BillsLlmExtractorPort {
 
 	constructor(
 		@Inject(OPENAI_CLIENT)
-		private readonly client: OpenAI,
+		private readonly client: OpenAiResponsesClient,
 	) {}
 
 	async extractFromPdf(
