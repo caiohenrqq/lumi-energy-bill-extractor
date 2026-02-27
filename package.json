@@ -5,6 +5,9 @@
 	"main": "index.js",
 	"scripts": {
 		"api": "pnpm --filter api",
+		"test": "pnpm api test",
+		"test:e2e": "pnpm api test:e2e",
+		"test:e2e:db": "pnpm api test:e2e:db",
 		"start:dev:api": "pnpm api start:dev",
 		"docker:dev:up": "docker compose -f infrastructure/docker/docker-compose.dev.yml up -d",
 		"docker:dev:build": "docker compose -f infrastructure/docker/docker-compose.dev.yml build",

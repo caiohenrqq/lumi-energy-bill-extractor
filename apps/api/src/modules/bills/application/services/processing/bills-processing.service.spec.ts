@@ -7,6 +7,7 @@ import {
 } from '@modules/bills/application/ports/bills-repository.port';
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
 import { BadRequestException } from '@nestjs/common';
+import { ERROR_CODES } from '@shared/constants/error-codes';
 import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
 import type { PinoLogger } from 'nestjs-pino';
 
@@ -99,11 +100,22 @@ describe('BillsProcessingService', () => {
 		);
 
 		expect(result).toEqual(success);
+		expect(llmExtractor.extractFromPdf).toHaveBeenCalledWith({
+			pdf: Buffer.from('%PDF-ok', 'ascii'),
+			filename: 'bill.pdf',
+			mimeType: 'application/pdf',
+		});
 		expect(repository.createLlmAttempt).toHaveBeenCalledWith(
 			expect.objectContaining({
+				billId: 'new-id',
 				status: 'SUCCESS',
 				attemptNumber: 1,
 				requestId: 'req-test-id',
+				provider: OPENAI_PROVIDER,
+				model: OPENAI_MODEL,
+				durationMs: expect.any(Number),
+				tokensInput: 1,
+				tokensOutput: 1,
 			}),
 		);
 		expect(repository.markProcessingSuccess).toHaveBeenCalledWith(
@@ -112,6 +124,43 @@ describe('BillsProcessingService', () => {
 		expect(logger.info).toHaveBeenCalledWith(
 			expect.objectContaining({ request_id: 'req-test-id', billId: 'new-id' }),
 			expect.any(String),
+		);
+	});
+
+	it('records null-safe token usage when extractor usage is absent', async () => {
+		repository.createLlmAttempt.mockResolvedValue(undefined);
+		const success = createBillRecord({
+			id: 'usage-null-id',
+			status: 'SUCCESS',
+		});
+		repository.markProcessingSuccess.mockResolvedValue(success);
+		llmExtractor.extractFromPdf.mockResolvedValue({
+			parsed: {
+				customer_number: '123',
+				reference_month: 'JAN/2026',
+				electric_energy: { quantity_kwh: 10, value_brl: 20 },
+				sceee_energy_without_icms: { quantity_kwh: 2, value_brl: 3 },
+				compensated_energy_gd_i: { quantity_kwh: 1, value_brl: 1 },
+				municipal_public_lighting_contribution: { value_brl: 5 },
+			},
+			raw: '{}',
+			usage: { inputTokens: null, outputTokens: null },
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
+		});
+
+		await service.processPendingBill(
+			createBillRecord({ id: 'usage-null-id' }),
+			Buffer.from('%PDF-usage-null', 'ascii'),
+		);
+
+		expect(repository.createLlmAttempt).toHaveBeenCalledWith(
+			expect.objectContaining({
+				billId: 'usage-null-id',
+				status: 'SUCCESS',
+				tokensInput: null,
+				tokensOutput: null,
+			}),
 		);
 	});
 
@@ -173,7 +222,12 @@ describe('BillsProcessingService', () => {
 				createBillRecord({ id: 'fail-id' }),
 				Buffer.from('%PDF-fail', 'ascii'),
 			),
-		).rejects.toBeInstanceOf(BadRequestException);
+		).rejects.toMatchObject({
+			response: {
+				code: ERROR_CODES.LLM_PROVIDER_ERROR,
+				message: 'provider down',
+			},
+		});
 
 		expect(repository.createLlmAttempt).toHaveBeenCalledTimes(2);
 		expect(repository.createLlmAttempt).toHaveBeenNthCalledWith(
@@ -191,7 +245,45 @@ describe('BillsProcessingService', () => {
 		});
 	});
 
-	it('stores raw parsed payload when normalization fails', async () => {
+	it('maps unexpected provider errors to safe LLM_PROVIDER_ERROR payload', async () => {
+		repository.createLlmAttempt.mockResolvedValue(undefined);
+		repository.markProcessingFailure.mockResolvedValue(
+			createBillRecord({ id: 'safe-provider-failure', status: 'FAILURE' }),
+		);
+		llmExtractor.extractFromPdf.mockRejectedValue(
+			new Error('timeout while calling provider with key sk-should-not-leak'),
+		);
+
+		await expect(
+			service.processPendingBill(
+				createBillRecord({ id: 'safe-provider-failure' }),
+				Buffer.from('%PDF-safe-provider-failure', 'ascii'),
+			),
+		).rejects.toMatchObject({
+			response: {
+				code: ERROR_CODES.LLM_PROVIDER_ERROR,
+				message: 'LLM provider request failed.',
+			},
+		});
+
+		expect(repository.createLlmAttempt).toHaveBeenCalledTimes(2);
+		expect(repository.createLlmAttempt).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				billId: 'safe-provider-failure',
+				status: 'FAILURE',
+				errorCode: ERROR_CODES.LLM_PROVIDER_ERROR,
+				errorMessage: 'LLM provider request failed.',
+			}),
+		);
+		expect(repository.markProcessingFailure).toHaveBeenCalledWith({
+			billId: 'safe-provider-failure',
+			errorCode: ERROR_CODES.LLM_PROVIDER_ERROR,
+			errorMessage: 'LLM provider request failed.',
+		});
+	});
+
+	it('marks failure with LLM_INVALID_RESPONSE when payload shape is invalid', async () => {
 		repository.createLlmAttempt.mockResolvedValue(undefined);
 		repository.markProcessingFailure.mockResolvedValue(
 			createBillRecord({ id: 'raw-failure', status: 'FAILURE' }),
@@ -216,7 +308,12 @@ describe('BillsProcessingService', () => {
 				createBillRecord({ id: 'raw-failure' }),
 				Buffer.from('%PDF-raw-failure', 'ascii'),
 			),
-		).rejects.toBeInstanceOf(BadRequestException);
+		).rejects.toMatchObject({
+			response: {
+				code: ERROR_CODES.LLM_INVALID_RESPONSE,
+				message: 'Field "electric_energy.value_brl" must be non-negative.',
+			},
+		});
 
 		expect(repository.createLlmAttempt).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -226,5 +323,10 @@ describe('BillsProcessingService', () => {
 				}),
 			}),
 		);
+		expect(repository.markProcessingFailure).toHaveBeenCalledWith({
+			billId: 'raw-failure',
+			errorCode: ERROR_CODES.LLM_INVALID_RESPONSE,
+			errorMessage: 'Field "electric_energy.value_brl" must be non-negative.',
+		});
 	});
 });

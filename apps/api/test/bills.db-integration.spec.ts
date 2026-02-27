@@ -7,11 +7,13 @@ import {
 	type BillLlmExtractionResult,
 } from '@modules/bills/application/ports/bills-llm-extractor.port';
 import type { DynamicModule, ForwardReference, Type } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import {
 	FastifyAdapter,
 	type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test, type TestingModule } from '@nestjs/testing';
+import { ERROR_CODES } from '@shared/constants/error-codes';
 import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
 
 const buildMultipartBody = (input: {
@@ -75,6 +77,7 @@ describe('Bills DB integration (e2e)', () => {
 	let uploadFileSizeLimitBytes: number;
 
 	const extractionByPayload = new Map<string, BillLlmExtractionResult>();
+	const errorByPayload = new Map<string, Error>();
 	const llmExtractorMock = {
 		describe: jest.fn(() => ({
 			provider: OPENAI_PROVIDER,
@@ -83,6 +86,10 @@ describe('Bills DB integration (e2e)', () => {
 		extractFromPdf: jest.fn(
 			async (input: { pdf: Buffer }): Promise<BillLlmExtractionResult> => {
 				const payloadKey = input.pdf.toString('utf8');
+				const extractionError = errorByPayload.get(payloadKey);
+				if (extractionError) {
+					throw extractionError;
+				}
 				const extraction = extractionByPayload.get(payloadKey);
 				if (!extraction) {
 					throw new Error(`Missing mock extraction for payload: ${payloadKey}`);
@@ -148,6 +155,7 @@ describe('Bills DB integration (e2e)', () => {
 
 	beforeEach(async () => {
 		extractionByPayload.clear();
+		errorByPayload.clear();
 		llmExtractorMock.describe.mockClear();
 		llmExtractorMock.extractFromPdf.mockClear();
 		await prisma.llmAttempt.deleteMany();
@@ -298,6 +306,91 @@ describe('Bills DB integration (e2e)', () => {
 		expect(pageTwo.statusCode).toBe(200);
 		expect(pageTwoBody.items).toHaveLength(1);
 		expect(pageTwoBody.items[0].id).not.toBe(pageOneBody.items[0].id);
+	});
+
+	it('POST /api/bills persists provider failure with attempt metadata', async () => {
+		const payload = '%PDF-bill-provider-failure';
+		errorByPayload.set(
+			payload,
+			new BadRequestException({
+				code: ERROR_CODES.LLM_PROVIDER_ERROR,
+				message: 'provider down',
+			}),
+		);
+
+		const response = await uploadPdf({
+			payload,
+			fileName: 'bill-provider-failure.pdf',
+		});
+
+		expect(response.statusCode).toBe(400);
+		expect(response.body).toMatchObject({
+			code: ERROR_CODES.LLM_PROVIDER_ERROR,
+			message: 'provider down',
+		});
+
+		const persistedBill = await prisma.bill.findFirstOrThrow();
+		expect(persistedBill.status).toBe('FAILURE');
+		expect(persistedBill.lastErrorCode).toBe(ERROR_CODES.LLM_PROVIDER_ERROR);
+		expect(persistedBill.lastErrorMessage).toBe('provider down');
+
+		const attempts = await prisma.llmAttempt.findMany();
+		expect(attempts).toHaveLength(1);
+		expect(attempts[0]).toMatchObject({
+			status: 'FAILURE',
+			errorCode: ERROR_CODES.LLM_PROVIDER_ERROR,
+			errorMessage: 'provider down',
+			provider: OPENAI_PROVIDER,
+			model: OPENAI_MODEL,
+		});
+		expect(attempts[0].rawResponseJson).toBeNull();
+	});
+
+	it('POST /api/bills persists invalid-shape failure with raw payload metadata', async () => {
+		const payload = '%PDF-bill-invalid-shape';
+		extractionByPayload.set(payload, {
+			parsed: {
+				customer_number: 'CUST-X',
+				reference_month: null,
+				electric_energy: { quantity_kwh: 10, value_brl: 20 },
+				sceee_energy_without_icms: { quantity_kwh: 2, value_brl: 3 },
+				compensated_energy_gd_i: { quantity_kwh: 1, value_brl: 1 },
+				municipal_public_lighting_contribution: { value_brl: 5 },
+			},
+			raw: '{}',
+			usage: { inputTokens: 10, outputTokens: 20 },
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
+		});
+
+		const response = await uploadPdf({
+			payload,
+			fileName: 'bill-invalid-shape.pdf',
+		});
+
+		expect(response.statusCode).toBe(400);
+		expect(response.body).toMatchObject({
+			code: ERROR_CODES.LLM_INVALID_RESPONSE,
+			message: 'reference_month is required.',
+		});
+
+		const persistedBill = await prisma.bill.findFirstOrThrow();
+		expect(persistedBill.status).toBe('FAILURE');
+		expect(persistedBill.lastErrorCode).toBe(ERROR_CODES.LLM_INVALID_RESPONSE);
+		expect(persistedBill.lastErrorMessage).toBe('reference_month is required.');
+
+		const attempts = await prisma.llmAttempt.findMany();
+		expect(attempts).toHaveLength(1);
+		expect(attempts[0]).toMatchObject({
+			status: 'FAILURE',
+			errorCode: ERROR_CODES.LLM_INVALID_RESPONSE,
+			errorMessage: 'reference_month is required.',
+			provider: OPENAI_PROVIDER,
+			model: OPENAI_MODEL,
+		});
+		expect(attempts[0].rawResponseJson).toMatchObject({
+			reference_month: null,
+		});
 	});
 
 	it('GET dashboard endpoints return grouped totals and support cursor pagination', async () => {

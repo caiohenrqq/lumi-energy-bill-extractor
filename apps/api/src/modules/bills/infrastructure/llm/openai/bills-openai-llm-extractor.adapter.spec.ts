@@ -1,12 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
 import { OPENAI_MODEL, OPENAI_PROVIDER } from '@shared/constants/llm-models';
-import type OpenAI from 'openai';
-import { BillsOpenAiLlmExtractorAdapter } from './bills-openai-llm-extractor.adapter';
+import {
+	BillsOpenAiLlmExtractorAdapter,
+	type OpenAiResponsesClient,
+} from './bills-openai-llm-extractor.adapter';
 
 type MockClient = {
 	responses: {
-		create: jest.Mock;
+		create: jest.MockedFunction<OpenAiResponsesClient['responses']['create']>;
 	};
 };
 
@@ -18,9 +19,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 	});
 
 	it('describes extractor identity', () => {
-		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			createClient() as unknown as OpenAI,
-		);
+		const adapter = new BillsOpenAiLlmExtractorAdapter(createClient());
 
 		expect(adapter.describe()).toEqual({
 			provider: OPENAI_PROVIDER,
@@ -39,9 +38,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 			},
 		});
 
-		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			client as unknown as OpenAI,
-		);
+		const adapter = new BillsOpenAiLlmExtractorAdapter(client);
 		const result = await adapter.extractFromPdf({
 			pdf: Buffer.from('%PDF-1.7', 'ascii'),
 			filename: 'bill.pdf',
@@ -58,16 +55,36 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 			model: OPENAI_MODEL,
 			provider: OPENAI_PROVIDER,
 		});
-		expect(client.responses.create).toHaveBeenCalledWith(
+		const calledWith = client.responses.create.mock.calls[0]?.[0] as {
+			model: string;
+			input: Array<{
+				content: Array<{ type: string; filename?: string; file_data?: string }>;
+			}>;
+			text: { format: { type: string; name: string; strict: boolean } };
+		};
+
+		expect(calledWith).toEqual(
 			expect.objectContaining({
 				model: OPENAI_MODEL,
 				text: expect.objectContaining({
 					format: expect.objectContaining({
 						type: 'json_schema',
 						name: 'bill_extraction',
+						strict: true,
 					}),
 				}),
 			}),
+		);
+		expect(calledWith.input[0].content).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					type: 'input_file',
+					filename: 'bill.pdf',
+					file_data: expect.stringMatching(
+						/^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/,
+					),
+				}),
+			]),
 		);
 	});
 
@@ -77,9 +94,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 			output_text: '{"customer_number":null}',
 		});
 
-		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			client as unknown as OpenAI,
-		);
+		const adapter = new BillsOpenAiLlmExtractorAdapter(client);
 		const result = await adapter.extractFromPdf({
 			pdf: Buffer.from('%PDF-1.7', 'ascii'),
 		});
@@ -94,9 +109,7 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 		const client = createClient();
 		client.responses.create.mockRejectedValue(new Error('provider down'));
 
-		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			client as unknown as OpenAI,
-		);
+		const adapter = new BillsOpenAiLlmExtractorAdapter(client);
 
 		await expect(
 			adapter.extractFromPdf({
@@ -115,15 +128,8 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 			output_text: '{invalid-json',
 		});
 
-		const adapter = new BillsOpenAiLlmExtractorAdapter(
-			client as unknown as OpenAI,
-		);
+		const adapter = new BillsOpenAiLlmExtractorAdapter(client);
 
-		await expect(
-			adapter.extractFromPdf({
-				pdf: Buffer.from('%PDF-1.7', 'ascii'),
-			}),
-		).rejects.toBeInstanceOf(BadRequestException);
 		await expect(
 			adapter.extractFromPdf({
 				pdf: Buffer.from('%PDF-1.7', 'ascii'),

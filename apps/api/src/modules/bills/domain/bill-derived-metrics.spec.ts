@@ -25,15 +25,13 @@ const createValidPayload = (): TestNormalizedBillLlmData => ({
 });
 
 describe('BillDerivedMetricsCalculator', () => {
-	it('computes derived metrics with configured precision', () => {
+	it('computes formulas with expected rounding scales', () => {
 		const result = BillDerivedMetricsCalculator.compute(createValidPayload());
 
-		expect(result).toEqual({
-			energyConsumptionKwh: 526,
-			compensatedEnergyKwh: 300.124,
-			totalAmountWithoutGdBrl: 366.48,
-			gdSavingsBrl: 198.1,
-		});
+		expect(result.energyConsumptionKwh).toBe(526);
+		expect(result.compensatedEnergyKwh).toBe(300.124);
+		expect(result.totalAmountWithoutGdBrl).toBe(366.48);
+		expect(result.gdSavingsBrl).toBe(198.1);
 	});
 
 	it('propagates null for sum metrics if any operand is null', () => {

@@ -6,6 +6,8 @@
 	"transform": {
 		"^.+\\.(t|j)s$": "ts-jest"
 	},
+	"setupFiles": ["<rootDir>/test/load-test-env.ts"],
+	"setupFilesAfterEnv": ["<rootDir>/test/no-external-network.guard.ts"],
 	"moduleNameMapper": {
 		"^@core/(.*)$": "<rootDir>/src/core/$1",
 		"^@modules/(.*)$": "<rootDir>/src/modules/$1",

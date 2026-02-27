@@ -7,6 +7,7 @@ import { type BillsStoragePort } from '@modules/bills/application/ports/bills-st
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
 import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import { BadRequestException } from '@nestjs/common';
+import { ERROR_CODES } from '@shared/constants/error-codes';
 import { DomainError } from '@shared/domain-error';
 import type { PinoLogger } from 'nestjs-pino';
 
@@ -149,13 +150,24 @@ describe('BillsUploadService', () => {
 		expect(storage.deletePdf).toHaveBeenCalled();
 	});
 
-	it('throws bad request when file is not valid PDF', async () => {
-		await expect(
-			service.uploadBill({
-				filename: 'bill.pdf',
-				mimetype: 'application/pdf',
-				buffer: Buffer.from('NOTPDF', 'ascii'),
-			}),
-		).rejects.toBeInstanceOf(DomainError);
+	it('throws INVALID_FILE_TYPE when file mimetype is not PDF', async () => {
+		expect.assertions(5);
+
+		try {
+			await service.uploadBill({
+				filename: 'bill.txt',
+				mimetype: 'text/plain',
+				buffer: Buffer.from('plain-text', 'ascii'),
+			});
+		} catch (error) {
+			expect(error).toBeInstanceOf(DomainError);
+			expect(error).toMatchObject({
+				code: ERROR_CODES.INVALID_FILE_TYPE,
+			});
+		}
+
+		expect(storage.savePdf).not.toHaveBeenCalled();
+		expect(repository.createPending).not.toHaveBeenCalled();
+		expect(processingService.processPendingBill).not.toHaveBeenCalled();
 	});
 });
