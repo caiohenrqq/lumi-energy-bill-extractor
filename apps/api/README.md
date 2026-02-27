@@ -77,6 +77,7 @@ Common optional values:
 ### Test runtime
 
 Test env lives in `.env.test` and is loaded by `test/load-test-env.ts`.
+Use a dedicated test database in `DATABASE_URL` (default: `lumi_energy_test`).
 
 ## Database and Migrations
 
@@ -117,6 +118,16 @@ pnpm typecheck
 pnpm typecheck:ci
 pnpm biome:check
 ```
+
+Recommended local validation order:
+1. start PostgreSQL (for example, from repository root: `pnpm docker:dev:up`)
+2. run `pnpm test`
+3. run `pnpm test:e2e`
+4. run `pnpm test:e2e:db` (automatically runs `prisma migrate deploy` with `.env.test` before DB e2e)
+
+Test safety:
+- unit/e2e/e2e-db tests block external network calls (only localhost is allowed)
+- all LLM behavior in tests must be mocked/faked
 
 ## LLM Routing and Model Policy
 

@@ -74,6 +74,9 @@ pnpm api start:dev
 All commands below are executed from repository root.
 
 ```bash
+pnpm test
+pnpm test:e2e
+pnpm test:e2e:db
 pnpm api start:dev
 pnpm api prisma:generate
 pnpm api prisma:validate
@@ -86,6 +89,11 @@ pnpm api test
 pnpm api test:e2e
 pnpm api test:e2e:db
 ```
+
+DB-backed e2e notes:
+- ensure PostgreSQL is running (for example: `pnpm docker:dev:up`)
+- `pnpm test:e2e:db` runs migrations with `apps/api/.env.test` before running DB e2e tests
+- test runtime blocks external network access; LLM behavior must be mocked in tests
 
 ## Documentation
 
