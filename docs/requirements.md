@@ -45,19 +45,19 @@ The system must send the following to the LLM provider (with document and vision
 
 The LLM must return exactly:
 
-- `numero_cliente` ("No DO CLIENTE")
-- `mes_referencia` (e.g., "JAN/2026")
-- `energia_eletrica`
-    - `quantidade_kwh`
-    - `valor_rs`
-- `energia_sceee_sem_icms`
-    - `quantidade_kwh`
-    - `valor_rs`
-- `energia_compensada_gd_i`
-    - `quantidade_kwh`
-    - `valor_rs`
-- `contrib_ilum_publica_municipal`
-    - `valor_rs`
+- `customer_number` ("Customer Number")
+- `reference_month` (e.g., "JAN/2026", "SEP/2026")
+- `electric_energy`
+    - `quantity_kwh`
+    - `value_brl`
+- `sceee_energy_without_icms`
+    - `quantity_kwh`
+    - `value_brl`
+- `compensated_energy_gd_i`
+    - `quantity_kwh`
+    - `value_brl`
+- `municipal_public_lighting_contribution`
+    - `value_brl`
 
 ### FR-03 — LLM Response Validation & Reprocessing
 
@@ -66,7 +66,8 @@ The system must validate the LLM response:
 - All required fields are present.
 - Field types are correct (numbers and strings).
 - Monetary values and kWh values are non-negative.
-- `mes_referencia` follows the expected format (e.g., `MMM/YYYY` in PT-BR).
+- Exception: `compensated_energy_gd_i.value_brl` may come negative in source bills because it is a credit line; the system must accept it and normalize it to absolute value for derived metrics.
+- `reference_month` follows the expected format (English `MMM/YYYY` only).
 
 If the response is invalid:
 
@@ -82,13 +83,14 @@ The system must support reprocessing:
 
 Based on the extracted JSON:
 
-- `consumo_energia_kwh` = `energia_eletrica.quantidade_kwh` + `energia_sceee_sem_icms.quantidade_kwh`
-- `energia_compensada_kwh` = `energia_compensada_gd_i.quantidade_kwh`
-- `valor_total_sem_gd_rs` =
-    - `energia_eletrica.valor_rs` +
-    - `energia_sceee_sem_icms.valor_rs` +
-    - `contrib_ilum_publica_municipal.valor_rs`
-- `economia_gd_rs` = `energia_compensada_gd_i.valor_rs`
+- `energy_consumption_kwh` = `electric_energy.quantity_kwh` + `sceee_energy_without_icms.quantity_kwh`
+- `compensated_energy_kwh` = `compensated_energy_gd_i.quantity_kwh`
+- `total_amount_without_gd_brl` =
+    - `electric_energy.value_brl` +
+    - `sceee_energy_without_icms.value_brl` +
+    - `municipal_public_lighting_contribution.value_brl`
+- `gd_savings_brl` = `compensated_energy_gd_i.value_brl`
+    - Use normalized absolute value when source compensation is negative.
 
 ### FR-05 — Persistence
 
@@ -109,35 +111,35 @@ The endpoint must return processed invoices.
 
 Supported filters:
 
-- `numero_cliente`
+- `customer_number`
 - Period (month):
 
     - Range (`from`, `to`)
-    - Exact `mes_referencia`
+    - Exact `reference_month`
 
 ### FR-07 — Endpoint: Energy Results (kWh)
 
 The endpoint must return:
 
-- `consumo_energia_kwh`
-- `energia_compensada_kwh`
+- `energy_consumption_kwh`
+- `compensated_energy_kwh`
 
 Supported filters:
 
 - Month (default filter).
-- `numero_cliente` (optional).
+- `customer_number` (optional).
 
 ### FR-08 — Endpoint: Financial Results (R$)
 
 The endpoint must return:
 
-- `valor_total_sem_gd_rs`
-- `economia_gd_rs`
+- `total_amount_without_gd_brl`
+- `gd_savings_brl`
 
 Supported filters:
 
 - Month (default filter).
-- `numero_cliente` (optional).
+- `customer_number` (optional).
 
 ### FR-09 — Pagination
 
@@ -170,7 +172,7 @@ System logs must:
 
 ### NFR-03 — Performance
 
-- Database indexes must exist for `numero_cliente` and `mes_referencia`.
+- Database indexes must exist for `customer_number` and `reference_month`.
 - Dashboard queries must aggregate efficiently (e.g., grouping performed at the database level).
 
 # Test Requirements (TR)
@@ -198,13 +200,13 @@ TR-02 — Integration Tests - Routes tested with database in test mode
 
 ### List Invoices
 
-`GET /invoices?numeroCliente=...&from=2024-09&to=2024-12&limit=...&cursor=...`
+`GET /invoices?customerNumber=...&from=2024-09&to=2024-12&limit=...&cursor=...`
 
 ### Dashboards
 
-`GET /dashboards/energy?numeroCliente=...&from=...&to=...&groupBy=month`
+`GET /dashboards/energy?customerNumber=...&from=...&to=...&groupBy=month`
 
-`GET /dashboards/finance?numeroCliente=...&from=...&to=...&groupBy=month`
+`GET /dashboards/finance?customerNumber=...&from=...&to=...&groupBy=month`
 
 # Prompt Output Requirements
 
@@ -212,12 +214,12 @@ TR-02 — Integration Tests - Routes tested with database in test mode
 
 ```json
 {
-    "numero_cliente": "7202210726",
-    "mes_referencia": "SET/2024",
-    "energia_eletrica": { "quantidade_kwh": 50, "valor_rs": 41.23 },
-    "energia_sceee_sem_icms": { "quantidade_kwh": 476, "valor_rs": 312.90 },
-    "energia_compensada_gd_i": { "quantidade_kwh": 300, "valor_rs": 198.10 },
-    "contrib_ilum_publica_municipal": { "valor_rs": 12.34 }
+    "customer_number": "7202210726",
+    "reference_month": "SEP/2024",
+    "electric_energy": { "quantity_kwh": 50, "value_brl": 41.23 },
+    "sceee_energy_without_icms": { "quantity_kwh": 476, "value_brl": 312.90 },
+    "compensated_energy_gd_i": { "quantity_kwh": 300, "value_brl": 198.10 },
+    "municipal_public_lighting_contribution": { "value_brl": 12.34 }
 }
 ```
 
@@ -227,4 +229,3 @@ TR-02 — Integration Tests - Routes tested with database in test mode
 - If a field does not exist in the PDF, it must be returned as `null`.
 - No extra fields are allowed.
 - The output must be strictly valid JSON (no comments or trailing commas).
-
