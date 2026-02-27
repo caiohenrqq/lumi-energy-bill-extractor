@@ -1,4 +1,5 @@
 import { AppConfigService } from '@core/config/app/app-config.service';
+import { RequestContextService } from '@core/request-context/request-context.service';
 import type { BillsLlmExtractorPort } from '@modules/bills/application/ports/bills-llm-extractor.port';
 import {
 	type BillRecord,
@@ -26,6 +27,7 @@ describe('BillsProcessingService', () => {
 	let repository: jest.Mocked<BillsRepositoryPort>;
 	let llmExtractor: jest.Mocked<BillsLlmExtractorPort>;
 	let appConfig: AppConfigService;
+	let requestContext: jest.Mocked<RequestContextService>;
 	let logger: jest.Mocked<PinoLogger>;
 
 	beforeEach(() => {
@@ -52,12 +54,23 @@ describe('BillsProcessingService', () => {
 			retryLlmIfError: true,
 			retryLlmMaxChances: 2,
 		} as unknown as AppConfigService;
+		requestContext = {
+			getRequestId: jest.fn().mockReturnValue('req-test-id'),
+			runWithRequestId: jest.fn(),
+		} as unknown as jest.Mocked<RequestContextService>;
 		logger = {
+			info: jest.fn(),
 			error: jest.fn(),
 			warn: jest.fn(),
 		} as unknown as jest.Mocked<PinoLogger>;
 
-		service = new BillsProcessingService(repository, llmExtractor, appConfig, logger);
+		service = new BillsProcessingService(
+			repository,
+			llmExtractor,
+			appConfig,
+			requestContext,
+			logger,
+		);
 	});
 
 	it('processes pending bill successfully', async () => {
@@ -86,10 +99,18 @@ describe('BillsProcessingService', () => {
 
 		expect(result).toEqual(success);
 		expect(repository.createLlmAttempt).toHaveBeenCalledWith(
-			expect.objectContaining({ status: 'SUCCESS', attemptNumber: 1 }),
+			expect.objectContaining({
+				status: 'SUCCESS',
+				attemptNumber: 1,
+				requestId: 'req-test-id',
+			}),
 		);
 		expect(repository.markProcessingSuccess).toHaveBeenCalledWith(
 			expect.objectContaining({ billId: 'new-id', energyConsumptionKwh: 12 }),
+		);
+		expect(logger.info).toHaveBeenCalledWith(
+			expect.objectContaining({ request_id: 'req-test-id', billId: 'new-id' }),
+			expect.any(String),
 		);
 	});
 

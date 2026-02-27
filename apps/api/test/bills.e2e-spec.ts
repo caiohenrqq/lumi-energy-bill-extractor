@@ -116,7 +116,26 @@ describe('Bills (e2e)', () => {
 			duplicated: false,
 			fileSizeBytes: '9',
 		});
+		expect(response.headers['x-request-id']).toBeDefined();
 		expect(uploadBillMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('echoes incoming x-request-id header', async () => {
+		listBillsMock.mockResolvedValue({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/bills?limit=20',
+			headers: {
+				'x-request-id': 'client-request-id',
+			},
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.headers['x-request-id']).toBe('client-request-id');
 	});
 
 	it('POST /api/bills returns 400 when multipart field is not file', async () => {

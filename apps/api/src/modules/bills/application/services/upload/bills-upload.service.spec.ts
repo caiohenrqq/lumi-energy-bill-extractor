@@ -1,3 +1,4 @@
+import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	type BillRecord,
 	type BillsRepositoryPort,
@@ -26,6 +27,7 @@ describe('BillsUploadService', () => {
 	let repository: jest.Mocked<BillsRepositoryPort>;
 	let storage: jest.Mocked<BillsStoragePort>;
 	let processingService: jest.Mocked<BillsProcessingService>;
+	let requestContext: jest.Mocked<RequestContextService>;
 	let logger: jest.Mocked<PinoLogger>;
 
 	beforeEach(() => {
@@ -48,7 +50,12 @@ describe('BillsUploadService', () => {
 		processingService = {
 			processPendingBill: jest.fn(),
 		} as unknown as jest.Mocked<BillsProcessingService>;
+		requestContext = {
+			getRequestId: jest.fn().mockReturnValue('req-test-id'),
+			runWithRequestId: jest.fn(),
+		} as unknown as jest.Mocked<RequestContextService>;
 		logger = {
+			info: jest.fn(),
 			error: jest.fn(),
 			warn: jest.fn(),
 		} as unknown as jest.Mocked<PinoLogger>;
@@ -57,6 +64,7 @@ describe('BillsUploadService', () => {
 			repository,
 			storage,
 			processingService,
+			requestContext,
 			logger,
 		);
 	});
@@ -75,6 +83,10 @@ describe('BillsUploadService', () => {
 		expect(repository.createPending).not.toHaveBeenCalled();
 		expect(storage.savePdf).not.toHaveBeenCalled();
 		expect(processingService.processPendingBill).not.toHaveBeenCalled();
+		expect(logger.info).toHaveBeenCalledWith(
+			expect.objectContaining({ request_id: 'req-test-id' }),
+			expect.any(String),
+		);
 	});
 
 	it('uploads pending bill and delegates processing', async () => {

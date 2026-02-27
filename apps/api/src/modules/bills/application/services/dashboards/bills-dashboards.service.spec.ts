@@ -1,10 +1,14 @@
 import type { BillsRepositoryPort } from '@modules/bills/application/ports/bills-repository.port';
+import { RequestContextService } from '@core/request-context/request-context.service';
 import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
 import { BadRequestException } from '@nestjs/common';
+import type { PinoLogger } from 'nestjs-pino';
 
 describe('BillsDashboardsService', () => {
 	let service: BillsDashboardsService;
 	let repository: jest.Mocked<BillsRepositoryPort>;
+	let requestContext: jest.Mocked<RequestContextService>;
+	let logger: jest.Mocked<PinoLogger>;
 
 	beforeEach(() => {
 		repository = {
@@ -19,7 +23,16 @@ describe('BillsDashboardsService', () => {
 			markProcessingSuccess: jest.fn(),
 			markProcessingFailure: jest.fn(),
 		};
-		service = new BillsDashboardsService(repository);
+		requestContext = {
+			getRequestId: jest.fn().mockReturnValue('req-test-id'),
+			runWithRequestId: jest.fn(),
+		} as unknown as jest.Mocked<RequestContextService>;
+		logger = {
+			info: jest.fn(),
+			warn: jest.fn(),
+			error: jest.fn(),
+		} as unknown as jest.Mocked<PinoLogger>;
+		service = new BillsDashboardsService(repository, requestContext, logger);
 	});
 
 	it('returns energy dashboard with encoded cursor', async () => {

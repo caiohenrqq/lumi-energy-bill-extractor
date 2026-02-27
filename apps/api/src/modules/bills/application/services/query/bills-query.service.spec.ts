@@ -1,9 +1,11 @@
+import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	type BillRecord,
 	type BillsRepositoryPort,
 } from '@modules/bills/application/ports/bills-repository.port';
 import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
 import { BadRequestException } from '@nestjs/common';
+import type { PinoLogger } from 'nestjs-pino';
 
 const createBillRecord = (overrides?: Partial<BillRecord>): BillRecord => ({
 	id: 'bill-id',
@@ -21,6 +23,8 @@ const createBillRecord = (overrides?: Partial<BillRecord>): BillRecord => ({
 describe('BillsQueryService', () => {
 	let service: BillsQueryService;
 	let repository: jest.Mocked<BillsRepositoryPort>;
+	let requestContext: jest.Mocked<RequestContextService>;
+	let logger: jest.Mocked<PinoLogger>;
 
 	beforeEach(() => {
 		repository = {
@@ -35,7 +39,16 @@ describe('BillsQueryService', () => {
 			markProcessingSuccess: jest.fn(),
 			markProcessingFailure: jest.fn(),
 		};
-		service = new BillsQueryService(repository);
+		requestContext = {
+			getRequestId: jest.fn().mockReturnValue('req-test-id'),
+			runWithRequestId: jest.fn(),
+		} as unknown as jest.Mocked<RequestContextService>;
+		logger = {
+			info: jest.fn(),
+			warn: jest.fn(),
+			error: jest.fn(),
+		} as unknown as jest.Mocked<PinoLogger>;
+		service = new BillsQueryService(repository, requestContext, logger);
 	});
 
 	it('throws when listing attempts for missing bill', async () => {
