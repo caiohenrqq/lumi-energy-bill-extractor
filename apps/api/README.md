@@ -47,15 +47,10 @@ This app exposes:
 
 - Node.js 22+
 - pnpm 10+
-- PostgreSQL 16+ (or Docker Compose from repository root)
+- PostgreSQL 16+ (or Docker Compose managed from repository root)
 
-### Install
-
-From repository root:
-
-```bash
-pnpm install
-```
+Command scope for this file:
+- run commands from `apps/api` unless explicitly stated otherwise
 
 ## Environment Variables
 
@@ -64,10 +59,10 @@ pnpm install
 Copy template:
 
 ```bash
-cp apps/api/.env.example apps/api/.env
+cp .env.example .env
 ```
 
-Required values in `apps/api/.env`:
+Required values in `.env`:
 
 - `DATABASE_URL`
 - `OPENAI_API_KEY`
@@ -81,22 +76,20 @@ Common optional values:
 
 ### Test runtime
 
-Test env lives in `apps/api/.env.test` and is loaded by Jest setup file `apps/api/test/load-test-env.ts`.
+Test env lives in `.env.test` and is loaded by `test/load-test-env.ts`.
 
 ## Database and Migrations
 
-From repository root:
-
 ```bash
-pnpm api prisma:generate
-pnpm api prisma:validate
-pnpm api prisma:migrate:dev
+pnpm prisma:generate
+pnpm prisma:validate
+pnpm prisma:migrate:dev
 ```
 
 For CI/deploy migration apply:
 
 ```bash
-pnpm api prisma:migrate:deploy
+pnpm prisma:migrate:deploy
 ```
 
 ## Run the API
@@ -104,26 +97,25 @@ pnpm api prisma:migrate:deploy
 Local watch mode:
 
 ```bash
-pnpm api start:dev
+pnpm start:dev
 ```
 
-Via Docker (from root):
+Via Docker:
 
 ```bash
+cd ../..
 pnpm docker:dev:up
 ```
 
 ## Running Tests and Quality Gates
 
-From repository root:
-
 ```bash
-pnpm api test
-pnpm api test:e2e
-pnpm api test:e2e:db
-pnpm api typecheck
-pnpm api typecheck:ci
-pnpm api biome:check
+pnpm test
+pnpm test:e2e
+pnpm test:e2e:db
+pnpm typecheck
+pnpm typecheck:ci
+pnpm biome:check
 ```
 
 ## LLM Routing and Model Policy
@@ -133,22 +125,4 @@ pnpm api biome:check
   - `BILLS_LLM_EXTRACTOR` binding: `src/modules/bills/infrastructure/llm/bills-llm-extractor.module.ts`
   - current binding: `BillsOpenAiLlmExtractorAdapter`
 - Model policy is code-based:
-  - OpenAI model constant: `src/modules/bills/infrastructure/llm/openai/bills-openai-llm-extractor.adapter.ts` (`OPENAI_MODEL`)
-
-To change provider/model strategy, update module/adapters in code.
-
-## Operational Notes
-
-- Never commit real credentials in `.env`.
-- API uploads are stored under `UPLOAD_DIR` (default `uploads`).
-- Create upload folder locally if needed:
-
-```bash
-mkdir -p apps/api/uploads
-```
-
-- If `dist/` is root-owned from previous container runs:
-
-```bash
-sudo chown -R "$(id -u):$(id -g)" apps/api/dist
-```
+  - OpenAI constants: `src/shared/constants/llm-models.ts` (`OPENAI_PROVIDER`, `OPENAI_MODEL`)

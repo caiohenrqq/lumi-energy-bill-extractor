@@ -8,11 +8,9 @@ Backend service to ingest electricity bill PDFs, extract structured data with LL
 - [Tech Stack](#tech-stack)
 - [Features](#features)
 - [Getting Started](#getting-started)
-- [Running Tests](#running-tests)
+- [Workspace Commands](#workspace-commands)
 - [Documentation](#documentation)
 - [Environment Variables](#environment-variables)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
 
 ## About the Project
 
@@ -71,14 +69,22 @@ Start API in watch mode:
 pnpm api start:dev
 ```
 
-## Running Tests
+## Workspace Commands
+
+All commands below are executed from repository root.
 
 ```bash
+pnpm api start:dev
+pnpm api prisma:generate
+pnpm api prisma:validate
+pnpm api prisma:migrate:dev
+pnpm api prisma:migrate:deploy
+pnpm api biome:check
+pnpm api biome:fix
+pnpm api typecheck
 pnpm api test
 pnpm api test:e2e
 pnpm api test:e2e:db
-pnpm api typecheck
-pnpm api biome:check
 ```
 
 ## Documentation
