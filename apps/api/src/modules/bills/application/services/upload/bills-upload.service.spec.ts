@@ -7,6 +7,7 @@ import { type BillsStoragePort } from '@modules/bills/application/ports/bills-st
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
 import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import { BadRequestException } from '@nestjs/common';
+import { DomainError } from '@shared/domain-error';
 import type { PinoLogger } from 'nestjs-pino';
 
 const createBillRecord = (overrides?: Partial<BillRecord>): BillRecord => ({
@@ -155,6 +156,6 @@ describe('BillsUploadService', () => {
 				mimetype: 'application/pdf',
 				buffer: Buffer.from('NOTPDF', 'ascii'),
 			}),
-		).rejects.toBeInstanceOf(BadRequestException);
+		).rejects.toBeInstanceOf(DomainError);
 	});
 });
