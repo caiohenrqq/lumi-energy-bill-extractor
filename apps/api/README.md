@@ -1,98 +1,154 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Lumi Energy Extractor API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS API for ingesting energy bill PDFs, extracting normalized data with LLM, persisting bills/attempts, and serving listing/dashboard endpoints.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Table of Contents
 
-## Description
+- [About the Project](#about-the-project)
+- [Tech Stack](#tech-stack)
+- [Features](#features)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Database and Migrations](#database-and-migrations)
+- [Run the API](#run-the-api)
+- [Running Tests and Quality Gates](#running-tests-and-quality-gates)
+- [LLM Routing and Model Policy](#llm-routing-and-model-policy)
+- [Operational Notes](#operational-notes)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## About the Project
 
-## Project setup
+This app exposes:
 
-```bash
-$ pnpm install
-```
+- `POST /api/bills` for PDF upload and processing
+- `GET /api/bills` for paginated bill listing
+- `GET /api/dashboards/energy` for monthly energy aggregation
+- `GET /api/dashboards/finance` for monthly finance aggregation
 
-## Compile and run the project
+## Tech Stack
 
-```bash
-# development
-$ pnpm run start
+- TypeScript
+- NestJS (Fastify)
+- Prisma
+- PostgreSQL
+- Jest
+- pnpm
 
-# watch mode
-$ pnpm run start:dev
+## Features
 
-# production mode
-$ pnpm run start:prod
-```
+- SHA-256 idempotent upload flow
+- LLM extraction with retry + attempt history
+- Domain validation + normalization
+- Derived metrics computation
+- Cursor pagination for list/dashboard endpoints
 
-## Run tests
+## Getting Started
 
-```bash
-# unit tests
-$ pnpm run test
+### Prerequisites
 
-# e2e tests
-$ pnpm run test:e2e
+- Node.js 22+
+- pnpm 10+
+- PostgreSQL 16+ (or Docker Compose from repository root)
 
-# test coverage
-$ pnpm run test:cov
-```
+### Install
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+From repository root:
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+pnpm install
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Environment Variables
 
-## Resources
+### Local runtime
 
-Check out a few resources that may come in handy when working with NestJS:
+Copy template:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+cp apps/api/.env.example apps/api/.env
+```
 
-## Support
+Required values in `apps/api/.env`:
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- `DATABASE_URL`
+- `OPENAI_API_KEY`
 
-## Stay in touch
+Common optional values:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+- `RETRY_LLM_IF_ERROR`
+- `RETRY_LLM_MAX_CHANCES`
+- `MAX_UPLOAD_MB`
+- `UPLOAD_DIR`
 
-## License
+### Test runtime
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Test env lives in `apps/api/.env.test` and is loaded by Jest setup file `apps/api/test/load-test-env.ts`.
+
+## Database and Migrations
+
+From repository root:
+
+```bash
+pnpm api prisma:generate
+pnpm api prisma:validate
+pnpm api prisma:migrate:dev
+```
+
+For CI/deploy migration apply:
+
+```bash
+pnpm api prisma:migrate:deploy
+```
+
+## Run the API
+
+Local watch mode:
+
+```bash
+pnpm api start:dev
+```
+
+Via Docker (from root):
+
+```bash
+pnpm docker:dev:up
+```
+
+## Running Tests and Quality Gates
+
+From repository root:
+
+```bash
+pnpm api test
+pnpm api test:e2e
+pnpm api test:e2e:db
+pnpm api typecheck
+pnpm api typecheck:ci
+pnpm api biome:check
+```
+
+## LLM Routing and Model Policy
+
+- Credentials are env-based (`OPENAI_API_KEY`).
+- Provider routing is code-based (not env-based):
+  - `BILLS_LLM_EXTRACTOR` binding: `src/modules/bills/infrastructure/llm/bills-llm-extractor.module.ts`
+  - current binding: `BillsOpenAiLlmExtractorAdapter`
+- Model policy is code-based:
+  - OpenAI model constant: `src/modules/bills/infrastructure/llm/openai/bills-openai-llm-extractor.adapter.ts` (`OPENAI_MODEL`)
+
+To change provider/model strategy, update module/adapters in code.
+
+## Operational Notes
+
+- Never commit real credentials in `.env`.
+- API uploads are stored under `UPLOAD_DIR` (default `uploads`).
+- Create upload folder locally if needed:
+
+```bash
+mkdir -p apps/api/uploads
+```
+
+- If `dist/` is root-owned from previous container runs:
+
+```bash
+sudo chown -R "$(id -u):$(id -g)" apps/api/dist
+```
