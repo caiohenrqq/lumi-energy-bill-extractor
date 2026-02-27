@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { DomainError } from '@shared/domain-error';
 import { Bill } from './bill.entity';
 
 describe('Bill Domain Entity', () => {
@@ -20,7 +20,7 @@ describe('Bill Domain Entity', () => {
 					mimetype: 'application/pdf',
 					buffer: Buffer.alloc(0),
 				}),
-			).toThrow(BadRequestException);
+			).toThrow(DomainError);
 		});
 
 		it('should throw for invalid mimetype', () => {
@@ -30,7 +30,7 @@ describe('Bill Domain Entity', () => {
 					mimetype: 'image/png',
 					buffer: Buffer.from('%PDF-'),
 				}),
-			).toThrow(BadRequestException);
+			).toThrow(DomainError);
 		});
 
 		it('should throw for invalid PDF signature', () => {
@@ -40,7 +40,7 @@ describe('Bill Domain Entity', () => {
 					mimetype: 'application/pdf',
 					buffer: Buffer.from('NOTAPDF'),
 				}),
-			).toThrow(BadRequestException);
+			).toThrow(DomainError);
 		});
 
 		it('should throw for empty filename', () => {
@@ -50,7 +50,7 @@ describe('Bill Domain Entity', () => {
 					mimetype: 'application/pdf',
 					buffer: Buffer.from('%PDF-'),
 				}),
-			).toThrow(BadRequestException);
+			).toThrow(DomainError);
 		});
 	});
 });

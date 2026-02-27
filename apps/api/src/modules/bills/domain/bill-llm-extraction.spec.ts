@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { DomainError } from '@shared/domain-error';
 import { BillLlmExtraction } from './bill-llm-extraction';
 
 const createValidPayload = () => ({
@@ -33,7 +33,7 @@ describe('BillLlmExtraction', () => {
 				...createValidPayload(),
 				extra: 'field',
 			}),
-		).toThrow(BadRequestException);
+		).toThrow(DomainError);
 	});
 
 	it('throws for negative values', () => {
@@ -42,7 +42,7 @@ describe('BillLlmExtraction', () => {
 				...createValidPayload(),
 				electric_energy: { quantity_kwh: -1, value_brl: 20 },
 			}),
-		).toThrow(BadRequestException);
+		).toThrow(DomainError);
 	});
 
 	it('throws for invalid reference month format', () => {
@@ -51,7 +51,7 @@ describe('BillLlmExtraction', () => {
 				...createValidPayload(),
 				reference_month: '2026-01',
 			}),
-		).toThrow(BadRequestException);
+		).toThrow(DomainError);
 	});
 
 	it('normalizes negative compensated GD value as positive credit', () => {
@@ -68,6 +68,35 @@ describe('BillLlmExtraction', () => {
 		expect(result.normalized.compensatedEnergyGdI).toEqual({
 			quantityKwh: 300,
 			valueBrl: 1044.37,
+		});
+	});
+
+	it('accepts nullable extraction fields when schema-compliant', () => {
+		const result = BillLlmExtraction.validateAndNormalize({
+			...createValidPayload(),
+			customer_number: null,
+			electric_energy: null,
+			sceee_energy_without_icms: {
+				quantity_kwh: null,
+				value_brl: null,
+			},
+			compensated_energy_gd_i: null,
+			municipal_public_lighting_contribution: {
+				value_brl: null,
+			},
+		});
+
+		expect(result.customerNumber).toBeNull();
+		expect(result.normalized).toEqual({
+			electricEnergy: null,
+			sceeeEnergyWithoutIcms: {
+				quantityKwh: null,
+				valueBrl: null,
+			},
+			compensatedEnergyGdI: null,
+			municipalPublicLightingContribution: {
+				valueBrl: null,
+			},
 		});
 	});
 });

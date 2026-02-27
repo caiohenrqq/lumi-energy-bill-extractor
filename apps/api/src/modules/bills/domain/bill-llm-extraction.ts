@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
+import { DomainError } from '@shared/domain-error';
 import { z } from 'zod';
 import { parseReferenceMonthToUtcDate } from './reference-month';
 
@@ -48,20 +48,20 @@ export type NormalizedBillLlmData = {
 
 const assertNonNegative = (value: number | null, field: string): void => {
 	if (value !== null && value < 0) {
-		throw new BadRequestException({
-			code: ERROR_CODES.LLM_INVALID_RESPONSE,
-			message: `Field "${field}" must be non-negative.`,
-		});
+		throw new DomainError(
+			`Field "${field}" must be non-negative.`,
+			ERROR_CODES.LLM_INVALID_RESPONSE,
+		);
 	}
 };
 
 const normalizeReferenceMonthDate = (referenceMonth: string): Date => {
 	const normalized = parseReferenceMonthToUtcDate(referenceMonth);
 	if (!normalized) {
-		throw new BadRequestException({
-			code: ERROR_CODES.LLM_INVALID_RESPONSE,
-			message: 'Invalid reference_month format. Expected MMM/YYYY.',
-		});
+		throw new DomainError(
+			'Invalid reference_month format. Expected MMM/YYYY.',
+			ERROR_CODES.LLM_INVALID_RESPONSE,
+		);
 	}
 
 	return normalized;
@@ -118,18 +118,18 @@ export const BillLlmExtraction = {
 	validateAndNormalize(raw: unknown): ValidatedBillLlmExtraction {
 		const parsedResult = billLlmExtractionSchema.safeParse(raw);
 		if (!parsedResult.success) {
-			throw new BadRequestException({
-				code: ERROR_CODES.LLM_INVALID_RESPONSE,
-				message: 'LLM payload does not match expected schema.',
-			});
+			throw new DomainError(
+				'LLM payload does not match expected schema.',
+				ERROR_CODES.LLM_INVALID_RESPONSE,
+			);
 		}
 
 		const parsed = parsedResult.data;
 		if (!parsed.reference_month) {
-			throw new BadRequestException({
-				code: ERROR_CODES.LLM_INVALID_RESPONSE,
-				message: 'reference_month is required.',
-			});
+			throw new DomainError(
+				'reference_month is required.',
+				ERROR_CODES.LLM_INVALID_RESPONSE,
+			);
 		}
 
 		assertNonNegative(

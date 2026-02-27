@@ -1,5 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
+import { DomainError } from '@shared/domain-error';
 import {
 	parseReferenceMonthToUtcDate,
 	parseYearMonthToUtcDate,
@@ -50,10 +50,7 @@ export type RawDashboardQuery = RawCommonQuery & {
 };
 
 const invalidQuery = (message: string): never => {
-	throw new BadRequestException({
-		code: ERROR_CODES.VALIDATION_ERROR,
-		message,
-	});
+	throw new DomainError(message, ERROR_CODES.VALIDATION_ERROR);
 };
 
 const parseCustomerNumber = (value?: string): string | null => {

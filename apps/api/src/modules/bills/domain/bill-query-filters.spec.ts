@@ -4,7 +4,7 @@ import {
 	parseDashboardQuery,
 	parseListBillsQuery,
 } from '@modules/bills/domain/bill-query-filters';
-import { BadRequestException } from '@nestjs/common';
+import { DomainError } from '@shared/domain-error';
 
 describe('BillQueryFilters', () => {
 	it('parses list query with range filters', () => {
@@ -37,7 +37,7 @@ describe('BillQueryFilters', () => {
 				referenceMonth: 'JAN/2026',
 				from: '2026-01',
 			}),
-		).toThrow(BadRequestException);
+		).toThrow(DomainError);
 	});
 
 	it('encodes and decodes list cursor', () => {
