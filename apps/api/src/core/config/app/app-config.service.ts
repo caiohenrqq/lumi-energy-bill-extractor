@@ -1,8 +1,7 @@
-// biome-ignore assist/source/organizeImports: <node: breaks biome organizeImports>
+import { resolve } from 'node:path';
 import type { AppEnv } from '@core/config/env/env.config';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { resolve } from 'node:path';
 
 @Injectable()
 export class AppConfigService {

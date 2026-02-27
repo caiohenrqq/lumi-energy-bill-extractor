@@ -1,10 +1,10 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AppConfigService } from '@core/config/app/app-config.service';
 import {
 	ensureRequestId,
 	resolveRequestIdFromHeader,
 	sanitizeRequestId,
 } from '@core/request-context/request-id.utils';
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Options } from 'pino-http';
 
 export const createPinoHttpConfig = (
