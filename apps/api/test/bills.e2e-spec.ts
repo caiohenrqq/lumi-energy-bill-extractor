@@ -1,3 +1,4 @@
+import { AppConfigService } from '@core/config/app/app-config.service';
 import { PrismaService } from '@core/database/prisma.service';
 import multipart from '@fastify/multipart';
 import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
@@ -28,15 +29,13 @@ const buildMultipartBody = (input: {
 
 describe('Bills (e2e)', () => {
 	let app: NestFastifyApplication;
+	let uploadFileSizeLimitBytes: number;
 	const uploadBillMock = jest.fn();
 	const listBillsMock = jest.fn();
 	const getEnergyDashboardMock = jest.fn();
 	const getFinanceDashboardMock = jest.fn();
 
 	beforeEach(async () => {
-		process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
-		process.env.OPENAI_API_KEY ??= 'test-key';
-
 		const moduleFixture: TestingModule = await Test.createTestingModule({
 			imports: [AppModule],
 		})
@@ -61,7 +60,11 @@ describe('Bills (e2e)', () => {
 		app = moduleFixture.createNestApplication<NestFastifyApplication>(
 			new FastifyAdapter(),
 		);
-		await app.register(multipart, { limits: { fileSize: 1024 * 1024 } });
+		uploadFileSizeLimitBytes =
+			app.get(AppConfigService).uploadFileSizeLimitBytes;
+		await app.register(multipart, {
+			limits: { fileSize: uploadFileSizeLimitBytes },
+		});
 		app.setGlobalPrefix('api');
 		await app.init();
 		await app.getHttpAdapter().getInstance().ready();
@@ -158,6 +161,29 @@ describe('Bills (e2e)', () => {
 		});
 
 		expect(response.statusCode).toBe(400);
+		expect(uploadBillMock).not.toHaveBeenCalled();
+	});
+
+	it('POST /api/bills returns 413 for oversized payload', async () => {
+		const boundary = 'test-boundary-oversized';
+		const body = buildMultipartBody({
+			fieldName: 'file',
+			fileName: 'large.pdf',
+			mimeType: 'application/pdf',
+			content: Buffer.alloc(uploadFileSizeLimitBytes + 1, 'a'),
+			boundary,
+		});
+
+		const response = await app.inject({
+			method: 'POST',
+			url: '/api/bills',
+			payload: body,
+			headers: {
+				'content-type': `multipart/form-data; boundary=${boundary}`,
+			},
+		});
+
+		expect(response.statusCode).toBe(413);
 		expect(uploadBillMock).not.toHaveBeenCalled();
 	});
 

@@ -41,18 +41,14 @@ services:
       - '3000:3000'
     volumes:
       - ../../:/workspace
-      - lumi_root_node_modules_dev:/workspace/node_modules
-      - lumi_api_node_modules_dev:/workspace/apps/api/node_modules
       - lumi_pnpm_store_dev:/pnpm/store
     command:
       [
         'sh',
         '-lc',
-        'pnpm --filter api prisma:generate && pnpm --filter api start:dev',
+        'pnpm install && pnpm --filter api prisma:generate && pnpm --filter api start:dev',
       ]
 
 volumes:
   lumi_postgres_dev_data:
-  lumi_root_node_modules_dev:
-  lumi_api_node_modules_dev:
   lumi_pnpm_store_dev:

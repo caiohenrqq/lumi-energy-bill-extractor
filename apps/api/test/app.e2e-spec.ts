@@ -10,9 +10,6 @@ describe('System (e2e)', () => {
 	let app: NestFastifyApplication;
 
 	beforeEach(async () => {
-		process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
-		process.env.OPENAI_API_KEY ??= 'test-key';
-
 		const moduleFixture: TestingModule = await Test.createTestingModule({
 			imports: [AppModule],
 		})
