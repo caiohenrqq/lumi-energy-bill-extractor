@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { sanitizeLogString } from '@core/logger/log-sanitizer';
+import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	BILLS_REPOSITORY,
 	type BillRecord,
@@ -24,6 +26,7 @@ export class BillsUploadService {
 		@Inject(BILLS_STORAGE)
 		private readonly billsStorage: BillsStoragePort,
 		private readonly billsProcessingService: BillsProcessingService,
+		private readonly requestContext: RequestContextService,
 		private readonly logger: PinoLogger,
 	) {}
 
@@ -33,10 +36,30 @@ export class BillsUploadService {
 		buffer: Buffer;
 	}): Promise<{ bill: BillRecord; duplicated: boolean }> {
 		Bill.validateFile(input);
+		const requestId = this.requestContext.getRequestId();
 
 		const sha256 = createHash('sha256').update(input.buffer).digest('hex');
+		this.logger.info(
+			{
+				request_id: requestId,
+				filename: sanitizeLogString(input.filename),
+				mimeType: sanitizeLogString(input.mimetype),
+				fileSizeBytes: input.buffer.length,
+				sha256Prefix: sha256.slice(0, 12),
+			},
+			'Bill upload accepted.',
+		);
+
 		const existingBill = await this.billsRepository.findBySha256(sha256);
 		if (existingBill) {
+			this.logger.info(
+				{
+					request_id: requestId,
+					billId: existingBill.id,
+					status: existingBill.status,
+				},
+				'Duplicate bill detected by hash.',
+			);
 			return { bill: existingBill, duplicated: true };
 		}
 
@@ -64,11 +87,22 @@ export class BillsUploadService {
 					message: 'Bill was created with an unexpected status.',
 				});
 			}
+			this.logger.info(
+				{
+					request_id: requestId,
+					billId: bill.id,
+					storageKey,
+				},
+				'Pending bill metadata persisted.',
+			);
 		} catch (error) {
 			this.logger.error(
 				{
+					request_id: requestId,
 					storageKey,
-					error: error instanceof Error ? error.message : 'unknown error',
+					error:
+						sanitizeLogString(error instanceof Error ? error.message : null) ??
+						'unknown error',
 				},
 				'Failed to persist bill metadata. Cleaning up storage.',
 			);
@@ -77,6 +111,13 @@ export class BillsUploadService {
 
 			const duplicatedBill = await this.billsRepository.findBySha256(sha256);
 			if (duplicatedBill) {
+				this.logger.info(
+					{
+						request_id: requestId,
+						billId: duplicatedBill.id,
+					},
+					'Duplicate bill detected after persistence race.',
+				);
 				return { bill: duplicatedBill, duplicated: true };
 			}
 
@@ -93,6 +134,14 @@ export class BillsUploadService {
 		const processedBill = await this.billsProcessingService.processPendingBill(
 			bill,
 			input.buffer,
+		);
+		this.logger.info(
+			{
+				request_id: requestId,
+				billId: processedBill.id,
+				status: processedBill.status,
+			},
+			'Bill upload flow completed.',
 		);
 		return { bill: processedBill, duplicated: false };
 	}

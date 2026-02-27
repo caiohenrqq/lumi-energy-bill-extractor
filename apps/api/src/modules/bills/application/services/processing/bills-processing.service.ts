@@ -1,4 +1,6 @@
 import { AppConfigService } from '@core/config/app/app-config.service';
+import { sanitizeLogString } from '@core/logger/log-sanitizer';
+import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	BILLS_LLM_EXTRACTOR,
 	type BillsLlmExtractorPort,
@@ -23,6 +25,7 @@ export class BillsProcessingService {
 		@Inject(BILLS_LLM_EXTRACTOR)
 		private readonly billsLlmExtractor: BillsLlmExtractorPort,
 		private readonly appConfig: AppConfigService,
+		private readonly requestContext: RequestContextService,
 		private readonly logger: PinoLogger,
 	) {}
 
@@ -30,10 +33,22 @@ export class BillsProcessingService {
 		bill: BillRecord,
 		pdfBuffer: Buffer,
 	): Promise<BillRecord> {
+		const requestId = this.requestContext.getRequestId();
+		const startedAt = Date.now();
 		const maxAttempts = this.appConfig.retryLlmIfError
 			? this.appConfig.retryLlmMaxChances
 			: 1;
 		const extractorIdentity = this.billsLlmExtractor.describe();
+		this.logger.info(
+			{
+				request_id: requestId,
+				billId: bill.id,
+				maxAttempts,
+				provider: sanitizeLogString(extractorIdentity.provider),
+				model: sanitizeLogString(extractorIdentity.model),
+			},
+			'Bill processing started.',
+		);
 
 		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
 			const attemptStartedAt = Date.now();
@@ -68,7 +83,7 @@ export class BillsProcessingService {
 					attemptNumber: attempt,
 					provider: attemptProvider,
 					model: attemptModel,
-					requestId: null,
+					requestId,
 					durationMs,
 					tokensInput,
 					tokensOutput,
@@ -77,8 +92,23 @@ export class BillsProcessingService {
 					errorMessage: null,
 					rawResponseJson,
 				});
+				this.logger.info(
+					{
+						request_id: requestId,
+						billId: bill.id,
+						attemptNumber: attempt,
+						maxAttempts,
+						provider: sanitizeLogString(attemptProvider),
+						model: sanitizeLogString(attemptModel),
+						durationMs,
+						tokensInput,
+						tokensOutput,
+						status: LLM_ATTEMPT_STATUS.SUCCESS,
+					},
+					'LLM attempt completed successfully.',
+				);
 
-				return await this.billsRepository.markProcessingSuccess({
+				const processedBill = await this.billsRepository.markProcessingSuccess({
 					billId: bill.id,
 					customerNumber: normalized.customerNumber,
 					referenceMonth: normalized.referenceMonth,
@@ -89,6 +119,16 @@ export class BillsProcessingService {
 					totalAmountWithoutGdBrl: derivedMetrics.totalAmountWithoutGdBrl,
 					gdSavingsBrl: derivedMetrics.gdSavingsBrl,
 				});
+				this.logger.info(
+					{
+						request_id: requestId,
+						billId: bill.id,
+						finalStatus: processedBill.status,
+						totalDurationMs: Date.now() - startedAt,
+					},
+					'Bill processing completed.',
+				);
+				return processedBill;
 			} catch (error) {
 				const { code, message } = this.extractErrorCodeAndMessage(error);
 				const durationMs = Date.now() - attemptStartedAt;
@@ -98,7 +138,7 @@ export class BillsProcessingService {
 					attemptNumber: attempt,
 					provider: attemptProvider,
 					model: attemptModel,
-					requestId: null,
+					requestId,
 					durationMs,
 					tokensInput,
 					tokensOutput,
@@ -110,10 +150,18 @@ export class BillsProcessingService {
 
 				this.logger.warn(
 					{
+						request_id: requestId,
 						billId: bill.id,
 						attemptNumber: attempt,
 						maxAttempts,
-						errorCode: code,
+						provider: sanitizeLogString(attemptProvider),
+						model: sanitizeLogString(attemptModel),
+						durationMs,
+						tokensInput,
+						tokensOutput,
+						errorCode: sanitizeLogString(code),
+						errorMessage: sanitizeLogString(message),
+						status: LLM_ATTEMPT_STATUS.FAILURE,
 					},
 					'LLM attempt failed.',
 				);
@@ -124,6 +172,17 @@ export class BillsProcessingService {
 						errorCode: code,
 						errorMessage: message,
 					});
+					this.logger.error(
+						{
+							request_id: requestId,
+							billId: bill.id,
+							finalStatus: 'FAILURE',
+							totalDurationMs: Date.now() - startedAt,
+							errorCode: sanitizeLogString(code),
+							errorMessage: sanitizeLogString(message),
+						},
+						'Bill processing failed.',
+					);
 
 					throw new BadRequestException({
 						code,
