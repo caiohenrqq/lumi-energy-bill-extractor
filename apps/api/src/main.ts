@@ -1,5 +1,6 @@
 import { AppConfigService } from '@core/config/app/app-config.service';
 import { setupSwagger } from '@core/openapi/swagger';
+import { ensureRequestId } from '@core/request-context/request-id.utils';
 import multipart from '@fastify/multipart';
 import { NestFactory } from '@nestjs/core';
 import {
@@ -10,9 +11,16 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+	const fastifyAdapter = new FastifyAdapter({
+		genReqId: (req): string =>
+			ensureRequestId(
+				req.headers['x-request-id'] as string | string[] | undefined,
+			),
+	});
+
 	const app = await NestFactory.create<NestFastifyApplication>(
 		AppModule,
-		new FastifyAdapter(),
+		fastifyAdapter,
 		{ bufferLogs: true },
 	);
 

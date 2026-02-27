@@ -2,9 +2,17 @@ import { AppConfigModule } from '@core/config/app/app-config.module';
 import { AppConfigService } from '@core/config/app/app-config.service';
 import { validateEnv } from '@core/config/env/env.config';
 import { PrismaModule } from '@core/database/prisma.module';
+import { createPinoHttpConfig } from '@core/logger/pino-http.config';
+import { RequestContextMiddleware } from '@core/request-context/request-context.middleware';
+import { RequestContextModule } from '@core/request-context/request-context.module';
 import { BillsModule } from '@modules/bills/bills.module';
 import { SystemModule } from '@modules/system/system.module';
-import { Module } from '@nestjs/common';
+import {
+	MiddlewareConsumer,
+	Module,
+	type NestModule,
+	RequestMethod,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { LoggerModule } from 'nestjs-pino';
 
@@ -15,6 +23,7 @@ import { LoggerModule } from 'nestjs-pino';
 			cache: true,
 			validate: validateEnv,
 		}),
+		RequestContextModule,
 		AppConfigModule,
 		PrismaModule,
 		BillsModule,
@@ -23,11 +32,15 @@ import { LoggerModule } from 'nestjs-pino';
 			imports: [AppConfigModule],
 			inject: [AppConfigService],
 			useFactory: (appConfig: AppConfigService) => ({
-				pinoHttp: {
-					level: appConfig.logLevel,
-				},
+				pinoHttp: createPinoHttpConfig(appConfig),
 			}),
 		}),
 	],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+	configure(consumer: MiddlewareConsumer) {
+		consumer
+			.apply(RequestContextMiddleware)
+			.forRoutes({ path: '*path', method: RequestMethod.ALL });
+	}
+}
