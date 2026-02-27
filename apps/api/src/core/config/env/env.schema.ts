@@ -13,27 +13,15 @@ const booleanFromEnv = z.preprocess((value) => {
 	return value;
 }, z.boolean());
 
-export const envSchema = z
-	.object({
-		NODE_ENV: z
-			.enum(['development', 'test', 'production'])
-			.default('development'),
-		PORT: z.coerce.number().int().positive().default(3000),
-		MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
-		UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
-		DATABASE_URL: z.string().trim().min(1),
-		RETRY_LLM_IF_ERROR: booleanFromEnv.default(true),
-		RETRY_LLM_MAX_CHANCES: z.coerce.number().int().min(1).default(2),
-		LLM_PROVIDER: z.enum(['openai']).default('openai'),
-		OPENAI_API_KEY: z.string().trim().min(1).optional(),
-		OPENAI_MODEL: z.string().trim().min(1).default('gpt-4.1'),
-	})
-	.superRefine((value, context) => {
-		if (value.LLM_PROVIDER === 'openai' && !value.OPENAI_API_KEY) {
-			context.addIssue({
-				code: 'custom',
-				path: ['OPENAI_API_KEY'],
-				message: 'OPENAI_API_KEY is required when LLM_PROVIDER=openai.',
-			});
-		}
-	});
+export const envSchema = z.object({
+	NODE_ENV: z
+		.enum(['development', 'test', 'production'])
+		.default('development'),
+	PORT: z.coerce.number().int().positive().default(3000),
+	MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
+	UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+	DATABASE_URL: z.string().trim().min(1),
+	RETRY_LLM_IF_ERROR: booleanFromEnv.default(true),
+	RETRY_LLM_MAX_CHANCES: z.coerce.number().int().min(1).default(2),
+	OPENAI_API_KEY: z.string().trim().min(1),
+});

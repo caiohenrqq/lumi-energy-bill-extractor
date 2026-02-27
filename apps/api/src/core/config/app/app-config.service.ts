@@ -34,6 +34,18 @@ export class AppConfigService {
 		return this.config.getOrThrow('DATABASE_URL', { infer: true });
 	}
 
+	get openAiApiKey() {
+		return this.config.getOrThrow('OPENAI_API_KEY', { infer: true });
+	}
+
+	get retryLlmIfError() {
+		return this.config.getOrThrow('RETRY_LLM_IF_ERROR', { infer: true });
+	}
+
+	get retryLlmMaxChances() {
+		return this.config.getOrThrow('RETRY_LLM_MAX_CHANCES', { infer: true });
+	}
+
 	get isProduction() {
 		return this.nodeEnv === 'production';
 	}
