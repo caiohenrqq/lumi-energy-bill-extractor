@@ -22,6 +22,7 @@ import { LoggerModule } from 'nestjs-pino';
 			isGlobal: true,
 			cache: true,
 			validate: validateEnv,
+			envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
 		}),
 		RequestContextModule,
 		AppConfigModule,
