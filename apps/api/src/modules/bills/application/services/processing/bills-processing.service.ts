@@ -15,6 +15,7 @@ import { BillLlmExtraction } from '@modules/bills/domain/bill-llm-extraction';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
 import { LLM_ATTEMPT_STATUS } from '@shared/constants/llm-attempt-status';
+import { DomainError } from '@shared/domain-error';
 import { PinoLogger } from 'nestjs-pino';
 
 @Injectable()
@@ -202,15 +203,25 @@ export class BillsProcessingService {
 		code: string;
 		message: string;
 	} {
+		if (error instanceof DomainError) {
+			return {
+				code: error.code,
+				message: error.message,
+			};
+		}
+
 		if (error instanceof BadRequestException) {
 			const response = error.getResponse() as {
 				code?: string;
-				message?: string;
+				message?: string | string[];
 			};
+			const message = Array.isArray(response.message)
+				? response.message.join(', ')
+				: response.message;
 
 			return {
 				code: response.code ?? ERROR_CODES.LLM_INVALID_RESPONSE,
-				message: response.message ?? 'Invalid LLM response.',
+				message: message ?? 'Invalid LLM response.',
 			};
 		}
 
