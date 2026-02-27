@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
 import { z } from 'zod';
+import { parseReferenceMonthToUtcDate } from './reference-month';
 
 const energyValueSchema = z
 	.object({
@@ -45,21 +46,6 @@ export type NormalizedBillLlmData = {
 	municipalPublicLightingContribution: NormalizedMunicipalContribution | null;
 };
 
-const EN_MONTHS = {
-	JAN: 1,
-	FEB: 2,
-	MAR: 3,
-	APR: 4,
-	MAY: 5,
-	JUN: 6,
-	JUL: 7,
-	AUG: 8,
-	SEP: 9,
-	OCT: 10,
-	NOV: 11,
-	DEC: 12,
-} as const;
-
 const assertNonNegative = (value: number | null, field: string): void => {
 	if (value !== null && value < 0) {
 		throw new BadRequestException({
@@ -70,28 +56,15 @@ const assertNonNegative = (value: number | null, field: string): void => {
 };
 
 const normalizeReferenceMonthDate = (referenceMonth: string): Date => {
-	const match = referenceMonth
-		.trim()
-		.toUpperCase()
-		.match(/^([A-Z]{3})\/(\d{4})$/);
-	if (!match) {
+	const normalized = parseReferenceMonthToUtcDate(referenceMonth);
+	if (!normalized) {
 		throw new BadRequestException({
 			code: ERROR_CODES.LLM_INVALID_RESPONSE,
 			message: 'Invalid reference_month format. Expected MMM/YYYY.',
 		});
 	}
 
-	const [, monthToken, yearText] = match;
-	const month = EN_MONTHS[monthToken as keyof typeof EN_MONTHS];
-	if (!month) {
-		throw new BadRequestException({
-			code: ERROR_CODES.LLM_INVALID_RESPONSE,
-			message:
-				'Invalid reference_month month token. Expected English MMM abbreviation.',
-		});
-	}
-
-	return new Date(Date.UTC(Number(yearText), month - 1, 1));
+	return normalized;
 };
 
 export type ValidatedBillLlmExtraction = {
