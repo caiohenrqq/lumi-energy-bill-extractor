@@ -1,4 +1,6 @@
+import { AppConfigService } from '@core/config/app/app-config.service';
 import { PrismaService } from '@core/database/prisma.service';
+import multipart from '@fastify/multipart';
 import {
 	FastifyAdapter,
 	type NestFastifyApplication,
@@ -20,6 +22,14 @@ describe('System (e2e)', () => {
 		app = moduleFixture.createNestApplication<NestFastifyApplication>(
 			new FastifyAdapter(),
 		);
+
+		const appConfig = app.get(AppConfigService);
+		await app.register(multipart, {
+			limits: {
+				fileSize: appConfig.uploadFileSizeLimitBytes,
+			},
+		});
+
 		app.setGlobalPrefix('api');
 		await app.init();
 		await app.getHttpAdapter().getInstance().ready();
@@ -29,12 +39,28 @@ describe('System (e2e)', () => {
 		if (app) await app.close();
 	});
 
-	it('/api/health (GET)', () => {
-		return app
-			.inject({ method: 'GET', url: '/api/health' })
-			.then((response) => {
-				expect(response.statusCode).toBe(200);
-				expect(response.json()).toEqual({ status: 'ok' });
-			});
+	it('GET /api/health returns 200 and status ok', async () => {
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/health',
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({ status: 'ok' });
+		expect(response.headers['x-request-id']).toBeDefined();
+	});
+
+	it('GET /api/health echoes incoming x-request-id header', async () => {
+		const requestId = 'test-request-id';
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/health',
+			headers: {
+				'x-request-id': requestId,
+			},
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.headers['x-request-id']).toBe(requestId);
 	});
 });

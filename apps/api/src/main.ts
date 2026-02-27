@@ -1,5 +1,4 @@
 import { AppConfigService } from '@core/config/app/app-config.service';
-import { DomainExceptionFilter } from '@core/filters/domain-exception.filter';
 import { setupSwagger } from '@core/openapi/swagger';
 import { ensureRequestId } from '@core/request-context/request-id.utils';
 import multipart from '@fastify/multipart';
@@ -26,7 +25,6 @@ async function bootstrap() {
 	);
 
 	app.useLogger(app.get(Logger));
-	app.useGlobalFilters(new DomainExceptionFilter());
 
 	const appConfig = app.get(AppConfigService);
 
