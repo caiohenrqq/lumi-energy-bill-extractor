@@ -15,6 +15,27 @@ export type BillRecord = {
 	updatedAt: Date;
 };
 
+export type BillListRecord = {
+	id: string;
+	sha256: string;
+	originalFilename: string;
+	fileSizeBytes: bigint;
+	mimeType: string | null;
+	storageKey: string | null;
+	status: ProcessingStatus;
+	customerNumber: string | null;
+	referenceMonth: string | null;
+	referenceMonthDate: Date | null;
+	energyConsumptionKwh: number | null;
+	compensatedEnergyKwh: number | null;
+	totalAmountWithoutGdBrl: number | null;
+	gdSavingsBrl: number | null;
+	lastErrorCode: string | null;
+	lastErrorMessage: string | null;
+	createdAt: Date;
+	updatedAt: Date;
+};
+
 export type LlmAttemptRecord = {
 	id: string;
 	billId: string;
@@ -73,10 +94,62 @@ export type MarkBillProcessingFailureInput = {
 	errorMessage: string;
 };
 
+export type BillsReadFilters = {
+	customerNumber: string | null;
+	referenceMonthDate: Date | null;
+	fromReferenceMonthDate: Date | null;
+	toReferenceMonthDate: Date | null;
+};
+
+export type BillsPageCursor = {
+	createdAt: Date;
+	id: string;
+};
+
+export type BillsDashboardCursor = {
+	referenceMonthDate: Date;
+};
+
+export type ListBillsPageInput = {
+	filters: BillsReadFilters;
+	limit: number;
+	cursor: BillsPageCursor | null;
+};
+
+export type ListDashboardPageInput = {
+	filters: BillsReadFilters;
+	limit: number;
+	cursor: BillsDashboardCursor | null;
+};
+
+export type EnergyDashboardRecord = {
+	referenceMonthDate: Date;
+	energyConsumptionKwh: number;
+	compensatedEnergyKwh: number;
+};
+
+export type FinanceDashboardRecord = {
+	referenceMonthDate: Date;
+	totalAmountWithoutGdBrl: number;
+	gdSavingsBrl: number;
+};
+
 export interface BillsRepositoryPort {
 	findBySha256(sha256: string): Promise<BillRecord | null>;
 	findById(id: string): Promise<BillRecord | null>;
 	findLlmAttemptsByBillId(billId: string): Promise<LlmAttemptRecord[]>;
+	listBillsPage(input: ListBillsPageInput): Promise<{
+		items: BillListRecord[];
+		nextCursor: BillsPageCursor | null;
+	}>;
+	listEnergyDashboardPage(input: ListDashboardPageInput): Promise<{
+		items: EnergyDashboardRecord[];
+		nextCursor: BillsDashboardCursor | null;
+	}>;
+	listFinanceDashboardPage(input: ListDashboardPageInput): Promise<{
+		items: FinanceDashboardRecord[];
+		nextCursor: BillsDashboardCursor | null;
+	}>;
 	createPending(input: CreatePendingBillInput): Promise<BillRecord>;
 	createLlmAttempt(input: CreateLlmAttemptInput): Promise<void>;
 	markProcessingSuccess(

@@ -1,9 +1,14 @@
 import { PrismaService } from '@core/database/prisma.service';
 import {
+	type BillListRecord,
 	type BillRecord,
 	type BillsRepositoryPort,
 	type CreateLlmAttemptInput,
 	type CreatePendingBillInput,
+	type EnergyDashboardRecord,
+	type FinanceDashboardRecord,
+	type ListBillsPageInput,
+	type ListDashboardPageInput,
 	type LlmAttemptRecord,
 	type MarkBillProcessingFailureInput,
 	type MarkBillProcessingSuccessInput,
@@ -40,6 +45,104 @@ export class PrismaBillsRepository implements BillsRepositoryPort {
 		});
 
 		return attempts.map((attempt) => this.toLlmAttemptRecord(attempt));
+	}
+
+	async listBillsPage(input: ListBillsPageInput): Promise<{
+		items: BillListRecord[];
+		nextCursor: ListBillsPageInput['cursor'];
+	}> {
+		const where = this.buildBillsWhere(input);
+		const rows = await this.prisma.bill.findMany({
+			where,
+			orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+			take: input.limit + 1,
+		});
+
+		const hasNext = rows.length > input.limit;
+		const items = (hasNext ? rows.slice(0, input.limit) : rows).map((row) =>
+			this.toBillListRecord(row),
+		);
+		const lastItem = items.at(-1);
+
+		return {
+			items,
+			nextCursor:
+				hasNext && lastItem
+					? {
+							createdAt: lastItem.createdAt,
+							id: lastItem.id,
+						}
+					: null,
+		};
+	}
+
+	async listEnergyDashboardPage(input: ListDashboardPageInput): Promise<{
+		items: EnergyDashboardRecord[];
+		nextCursor: ListDashboardPageInput['cursor'];
+	}> {
+		const rows = await this.prisma.bill.groupBy({
+			by: ['referenceMonthDate'],
+			where: this.buildDashboardWhere(input),
+			_sum: {
+				energyConsumptionKwh: true,
+				compensatedEnergyKwh: true,
+			},
+			orderBy: { referenceMonthDate: 'desc' },
+			take: input.limit + 1,
+		});
+
+		const hasNext = rows.length > input.limit;
+		const pageRows = hasNext ? rows.slice(0, input.limit) : rows;
+		const items = pageRows.map((row) => ({
+			referenceMonthDate: row.referenceMonthDate as Date,
+			energyConsumptionKwh:
+				this.decimalToNumber(row._sum.energyConsumptionKwh) ?? 0,
+			compensatedEnergyKwh:
+				this.decimalToNumber(row._sum.compensatedEnergyKwh) ?? 0,
+		}));
+		const lastItem = items.at(-1);
+
+		return {
+			items,
+			nextCursor:
+				hasNext && lastItem
+					? { referenceMonthDate: lastItem.referenceMonthDate }
+					: null,
+		};
+	}
+
+	async listFinanceDashboardPage(input: ListDashboardPageInput): Promise<{
+		items: FinanceDashboardRecord[];
+		nextCursor: ListDashboardPageInput['cursor'];
+	}> {
+		const rows = await this.prisma.bill.groupBy({
+			by: ['referenceMonthDate'],
+			where: this.buildDashboardWhere(input),
+			_sum: {
+				totalAmountWithoutGdBrl: true,
+				gdSavingsBrl: true,
+			},
+			orderBy: { referenceMonthDate: 'desc' },
+			take: input.limit + 1,
+		});
+
+		const hasNext = rows.length > input.limit;
+		const pageRows = hasNext ? rows.slice(0, input.limit) : rows;
+		const items = pageRows.map((row) => ({
+			referenceMonthDate: row.referenceMonthDate as Date,
+			totalAmountWithoutGdBrl:
+				this.decimalToNumber(row._sum.totalAmountWithoutGdBrl) ?? 0,
+			gdSavingsBrl: this.decimalToNumber(row._sum.gdSavingsBrl) ?? 0,
+		}));
+		const lastItem = items.at(-1);
+
+		return {
+			items,
+			nextCursor:
+				hasNext && lastItem
+					? { referenceMonthDate: lastItem.referenceMonthDate }
+					: null,
+		};
 	}
 
 	async createPending(input: CreatePendingBillInput): Promise<BillRecord> {
@@ -122,6 +225,81 @@ export class PrismaBillsRepository implements BillsRepositoryPort {
 		return this.toRecord(bill);
 	}
 
+	private buildBillsWhere(input: ListBillsPageInput): Prisma.BillWhereInput {
+		const andConditions: Prisma.BillWhereInput[] = [];
+
+		if (input.filters.customerNumber) {
+			andConditions.push({ customerNumber: input.filters.customerNumber });
+		}
+
+		if (input.filters.referenceMonthDate) {
+			andConditions.push({
+				referenceMonthDate: input.filters.referenceMonthDate,
+			});
+		} else {
+			const dateFilter: Prisma.DateTimeNullableFilter = {};
+			if (input.filters.fromReferenceMonthDate) {
+				dateFilter.gte = input.filters.fromReferenceMonthDate;
+			}
+			if (input.filters.toReferenceMonthDate) {
+				dateFilter.lte = input.filters.toReferenceMonthDate;
+			}
+			if (Object.keys(dateFilter).length > 0) {
+				andConditions.push({ referenceMonthDate: dateFilter });
+			}
+		}
+
+		if (input.cursor) {
+			andConditions.push({
+				OR: [
+					{ createdAt: { lt: input.cursor.createdAt } },
+					{
+						createdAt: input.cursor.createdAt,
+						id: { lt: input.cursor.id },
+					},
+				],
+			});
+		}
+
+		if (andConditions.length === 0) {
+			return {};
+		}
+
+		return { AND: andConditions };
+	}
+
+	private buildDashboardWhere(
+		input: ListDashboardPageInput,
+	): Prisma.BillWhereInput {
+		const referenceMonthDate: Prisma.DateTimeNullableFilter = { not: null };
+
+		if (input.filters.referenceMonthDate) {
+			referenceMonthDate.equals = input.filters.referenceMonthDate;
+		} else {
+			if (input.filters.fromReferenceMonthDate) {
+				referenceMonthDate.gte = input.filters.fromReferenceMonthDate;
+			}
+			if (input.filters.toReferenceMonthDate) {
+				referenceMonthDate.lte = input.filters.toReferenceMonthDate;
+			}
+		}
+
+		if (input.cursor) {
+			referenceMonthDate.lt = input.cursor.referenceMonthDate;
+		}
+
+		const where: Prisma.BillWhereInput = {
+			status: ProcessingStatus.SUCCESS,
+			referenceMonthDate,
+		};
+
+		if (input.filters.customerNumber) {
+			where.customerNumber = input.filters.customerNumber;
+		}
+
+		return where;
+	}
+
 	private toRecord(bill: PrismaBill): BillRecord {
 		return {
 			id: bill.id,
@@ -131,6 +309,31 @@ export class PrismaBillsRepository implements BillsRepositoryPort {
 			mimeType: bill.mimeType,
 			storageKey: bill.storageKey,
 			status: bill.status,
+			createdAt: bill.createdAt,
+			updatedAt: bill.updatedAt,
+		};
+	}
+
+	private toBillListRecord(bill: PrismaBill): BillListRecord {
+		return {
+			id: bill.id,
+			sha256: bill.sha256,
+			originalFilename: bill.originalFilename,
+			fileSizeBytes: bill.fileSizeBytes,
+			mimeType: bill.mimeType,
+			storageKey: bill.storageKey,
+			status: bill.status,
+			customerNumber: bill.customerNumber,
+			referenceMonth: bill.referenceMonth,
+			referenceMonthDate: bill.referenceMonthDate,
+			energyConsumptionKwh: this.decimalToNumber(bill.energyConsumptionKwh),
+			compensatedEnergyKwh: this.decimalToNumber(bill.compensatedEnergyKwh),
+			totalAmountWithoutGdBrl: this.decimalToNumber(
+				bill.totalAmountWithoutGdBrl,
+			),
+			gdSavingsBrl: this.decimalToNumber(bill.gdSavingsBrl),
+			lastErrorCode: bill.lastErrorCode,
+			lastErrorMessage: bill.lastErrorMessage,
 			createdAt: bill.createdAt,
 			updatedAt: bill.updatedAt,
 		};
@@ -153,5 +356,10 @@ export class PrismaBillsRepository implements BillsRepositoryPort {
 			rawResponseJson: attempt.rawResponseJson as unknown,
 			createdAt: attempt.createdAt,
 		};
+	}
+
+	private decimalToNumber(value: Prisma.Decimal | null): number | null {
+		if (value === null) return null;
+		return value.toNumber();
 	}
 }
