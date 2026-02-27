@@ -1,18 +1,25 @@
 import { AppConfigModule } from '@core/config/app/app-config.module';
 import { BILLS_REPOSITORY } from '@modules/bills/application/ports/bills-repository.port';
 import { BILLS_STORAGE } from '@modules/bills/application/ports/bills-storage.port';
-import { BillsService } from '@modules/bills/application/services/bills.service';
+import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
+import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
+import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
+import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import { BillsLlmExtractorModule } from '@modules/bills/infrastructure/llm/bills-llm-extractor.module';
 import { PrismaBillsRepository } from '@modules/bills/infrastructure/repositories/bills-prisma.repository';
 import { BillsLocalDiskStorageAdapter } from '@modules/bills/infrastructure/storage/local/bills-local-disk-storage.adapter';
 import { BillsController } from '@modules/bills/presentation/bills.controller';
+import { DashboardsController } from '@modules/bills/presentation/dashboards.controller';
 import { Module } from '@nestjs/common';
 
 @Module({
 	imports: [AppConfigModule, BillsLlmExtractorModule],
-	controllers: [BillsController],
+	controllers: [BillsController, DashboardsController],
 	providers: [
-		BillsService,
+		BillsUploadService,
+		BillsProcessingService,
+		BillsQueryService,
+		BillsDashboardsService,
 		PrismaBillsRepository,
 		{
 			provide: BILLS_REPOSITORY,

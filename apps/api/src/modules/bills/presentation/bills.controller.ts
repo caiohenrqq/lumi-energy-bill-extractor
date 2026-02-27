@@ -1,7 +1,10 @@
 import type { LlmAttemptRecord } from '@modules/bills/application/ports/bills-repository.port';
-import { BillsService } from '@modules/bills/application/services/bills.service';
+import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
+import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
+import { BillsListResponseDto } from '@modules/bills/presentation/dto/bill-list-response.dto';
 import { BillUploadResponseDto } from '@modules/bills/presentation/dto/bill-upload-response.dto';
-import { Controller, Get, Param, Post } from '@nestjs/common';
+import type { ListBillsQueryDto } from '@modules/bills/presentation/dto/bills-list-query.dto';
+import { Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
 	FileUpload,
 	type UploadedFile,
@@ -9,13 +12,16 @@ import {
 
 @Controller('bills')
 export class BillsController {
-	constructor(private readonly billsService: BillsService) {}
+	constructor(
+		private readonly billsUploadService: BillsUploadService,
+		private readonly billsQueryService: BillsQueryService,
+	) {}
 
 	@Post()
 	async upload(
 		@FileUpload() file: UploadedFile,
 	): Promise<BillUploadResponseDto> {
-		const result = await this.billsService.uploadBill({
+		const result = await this.billsUploadService.uploadBill({
 			filename: file.filename,
 			mimetype: file.mimetype,
 			buffer: file.buffer,
@@ -24,9 +30,15 @@ export class BillsController {
 		return BillUploadResponseDto.fromRecord(result.bill, result.duplicated);
 	}
 
+	@Get()
+	async list(@Query() query: ListBillsQueryDto): Promise<BillsListResponseDto> {
+		const result = await this.billsQueryService.listBills(query);
+		return BillsListResponseDto.fromResult(result);
+	}
+
 	@Get(':id/attempts')
 	async listAttempts(@Param('id') id: string) {
-		const attempts = await this.billsService.listLlmAttemptsByBillId(id);
+		const attempts = await this.billsQueryService.listLlmAttemptsByBillId(id);
 		return attempts.map((attempt) => this.toAttemptDto(attempt));
 	}
 

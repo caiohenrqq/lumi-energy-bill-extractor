@@ -1,6 +1,8 @@
 import { PrismaService } from '@core/database/prisma.service';
 import multipart from '@fastify/multipart';
-import { BillsService } from '@modules/bills/application/services/bills.service';
+import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
+import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
+import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import {
 	FastifyAdapter,
 	type NestFastifyApplication,
@@ -27,6 +29,9 @@ const buildMultipartBody = (input: {
 describe('Bills (e2e)', () => {
 	let app: NestFastifyApplication;
 	const uploadBillMock = jest.fn();
+	const listBillsMock = jest.fn();
+	const getEnergyDashboardMock = jest.fn();
+	const getFinanceDashboardMock = jest.fn();
 
 	beforeEach(async () => {
 		process.env.DATABASE_URL ??= 'postgresql://user:pass@localhost:5432/test';
@@ -37,9 +42,19 @@ describe('Bills (e2e)', () => {
 		})
 			.overrideProvider(PrismaService)
 			.useValue({})
-			.overrideProvider(BillsService)
+			.overrideProvider(BillsUploadService)
 			.useValue({
 				uploadBill: uploadBillMock,
+			})
+			.overrideProvider(BillsQueryService)
+			.useValue({
+				listBills: listBillsMock,
+				listLlmAttemptsByBillId: jest.fn(),
+			})
+			.overrideProvider(BillsDashboardsService)
+			.useValue({
+				getEnergyDashboard: getEnergyDashboardMock,
+				getFinanceDashboard: getFinanceDashboardMock,
 			})
 			.compile();
 
@@ -54,6 +69,9 @@ describe('Bills (e2e)', () => {
 
 	afterEach(async () => {
 		uploadBillMock.mockReset();
+		listBillsMock.mockReset();
+		getEnergyDashboardMock.mockReset();
+		getFinanceDashboardMock.mockReset();
 		if (app) await app.close();
 	});
 
@@ -122,5 +140,62 @@ describe('Bills (e2e)', () => {
 
 		expect(response.statusCode).toBe(400);
 		expect(uploadBillMock).not.toHaveBeenCalled();
+	});
+
+	it('GET /api/bills returns paged list payload', async () => {
+		listBillsMock.mockResolvedValue({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/bills?limit=20',
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+		expect(listBillsMock).toHaveBeenCalledWith(
+			expect.objectContaining({ limit: '20' }),
+		);
+	});
+
+	it('GET /api/dashboards/energy returns paged dashboard payload', async () => {
+		getEnergyDashboardMock.mockResolvedValue({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/dashboards/energy',
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+	});
+
+	it('GET /api/dashboards/finance returns paged dashboard payload', async () => {
+		getFinanceDashboardMock.mockResolvedValue({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/dashboards/finance',
+		});
+
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
 	});
 });
