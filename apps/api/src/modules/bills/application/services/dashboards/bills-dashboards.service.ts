@@ -1,11 +1,11 @@
+import { sanitizeLogString } from '@core/logger/log-sanitizer';
+import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	BILLS_REPOSITORY,
 	type BillsRepositoryPort,
 	type EnergyDashboardRecord,
 	type FinanceDashboardRecord,
 } from '@modules/bills/application/ports/bills-repository.port';
-import { sanitizeLogString } from '@core/logger/log-sanitizer';
-import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	encodeDashboardCursor,
 	parseDashboardQuery,
@@ -35,10 +35,12 @@ export class BillsDashboardsService {
 				request_id: requestId,
 				dashboardType: 'energy',
 				customerNumber: sanitizeLogString(parsedQuery.customerNumber),
-				referenceMonthDate: parsedQuery.referenceMonthDate?.toISOString() ?? null,
+				referenceMonthDate:
+					parsedQuery.referenceMonthDate?.toISOString() ?? null,
 				fromReferenceMonthDate:
 					parsedQuery.fromReferenceMonthDate?.toISOString() ?? null,
-				toReferenceMonthDate: parsedQuery.toReferenceMonthDate?.toISOString() ?? null,
+				toReferenceMonthDate:
+					parsedQuery.toReferenceMonthDate?.toISOString() ?? null,
 				groupBy: parsedQuery.groupBy,
 				limit: parsedQuery.limit,
 				hasCursor: parsedQuery.cursor !== null,
@@ -86,10 +88,12 @@ export class BillsDashboardsService {
 				request_id: requestId,
 				dashboardType: 'finance',
 				customerNumber: sanitizeLogString(parsedQuery.customerNumber),
-				referenceMonthDate: parsedQuery.referenceMonthDate?.toISOString() ?? null,
+				referenceMonthDate:
+					parsedQuery.referenceMonthDate?.toISOString() ?? null,
 				fromReferenceMonthDate:
 					parsedQuery.fromReferenceMonthDate?.toISOString() ?? null,
-				toReferenceMonthDate: parsedQuery.toReferenceMonthDate?.toISOString() ?? null,
+				toReferenceMonthDate:
+					parsedQuery.toReferenceMonthDate?.toISOString() ?? null,
 				groupBy: parsedQuery.groupBy,
 				limit: parsedQuery.limit,
 				hasCursor: parsedQuery.cursor !== null,

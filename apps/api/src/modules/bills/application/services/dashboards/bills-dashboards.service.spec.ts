@@ -1,7 +1,7 @@
-import type { BillsRepositoryPort } from '@modules/bills/application/ports/bills-repository.port';
 import { RequestContextService } from '@core/request-context/request-context.service';
+import type { BillsRepositoryPort } from '@modules/bills/application/ports/bills-repository.port';
 import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
-import { BadRequestException } from '@nestjs/common';
+import { DomainError } from '@shared/domain-error';
 import type { PinoLogger } from 'nestjs-pino';
 
 describe('BillsDashboardsService', () => {
@@ -71,8 +71,8 @@ describe('BillsDashboardsService', () => {
 	});
 
 	it('throws when dashboard query has unsupported groupBy', async () => {
-		await expect(service.getFinanceDashboard({ groupBy: 'day' })).rejects.toBeInstanceOf(
-			BadRequestException,
-		);
+		await expect(
+			service.getFinanceDashboard({ groupBy: 'day' }),
+		).rejects.toBeInstanceOf(DomainError);
 	});
 });

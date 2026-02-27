@@ -6,7 +6,9 @@ import { EnergyDashboardResponseDto } from './dto/dashboard-energy-response.dto'
 
 @Controller('dashboards')
 export class DashboardsController {
-	constructor(private readonly billsDashboardsService: BillsDashboardsService) {}
+	constructor(
+		private readonly billsDashboardsService: BillsDashboardsService,
+	) {}
 
 	@Get('energy')
 	async energy(
