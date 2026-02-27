@@ -31,10 +31,10 @@ model Bill {
   referenceMonthDate DateTime?       @map("reference_month_date") @db.Date
   extractedJson      Json?           @map("extracted_json")
 
-  energyConsumptionKwh  Decimal?     @map("energy_consumption_kwh") @db.Decimal(14, 3)
-  energyCompensatedKwh  Decimal?     @map("energy_compensated_kwh") @db.Decimal(14, 3)
-  totalValueWithoutGd   Decimal?     @map("total_value_without_gd") @db.Decimal(14, 2)
-  gdSavings             Decimal?     @map("gd_savings") @db.Decimal(14, 2)
+  energyConsumptionKwh   Decimal?    @map("energy_consumption_kwh") @db.Decimal(14, 3)
+  compensatedEnergyKwh   Decimal?    @map("compensated_energy_kwh") @db.Decimal(14, 3)
+  totalAmountWithoutGdBrl Decimal?   @map("total_amount_without_gd_brl") @db.Decimal(14, 2)
+  gdSavingsBrl           Decimal?     @map("gd_savings_brl") @db.Decimal(14, 2)
 
   lastErrorCode     String?          @map("last_error_code")
   lastErrorMessage  String?          @map("last_error_message")
@@ -64,6 +64,7 @@ model LlmAttempt {
   status          LlmAttemptStatus
   errorCode       String?          @map("error_code")
   errorMessage    String?          @map("error_message")
+  rawResponseJson Json?            @map("raw_response_json")
   createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
 
   bill            Bill             @relation(fields: [billId], references: [id], onDelete: Cascade)

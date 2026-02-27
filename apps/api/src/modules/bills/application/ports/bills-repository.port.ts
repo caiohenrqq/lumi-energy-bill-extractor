@@ -1,3 +1,4 @@
+import type { LlmAttemptStatus } from '@shared/constants/llm-attempt-status';
 import type { ProcessingStatus } from '@shared/constants/processing-status';
 
 export const BILLS_REPOSITORY = Symbol('BILLS_REPOSITORY');
@@ -14,6 +15,23 @@ export type BillRecord = {
 	updatedAt: Date;
 };
 
+export type LlmAttemptRecord = {
+	id: string;
+	billId: string;
+	attemptNumber: number;
+	provider: string;
+	model: string;
+	requestId: string | null;
+	durationMs: number | null;
+	tokensInput: number | null;
+	tokensOutput: number | null;
+	status: LlmAttemptStatus;
+	errorCode: string | null;
+	errorMessage: string | null;
+	rawResponseJson: unknown | null;
+	createdAt: Date;
+};
+
 export type CreatePendingBillInput = {
 	sha256: string;
 	originalFilename: string;
@@ -22,7 +40,49 @@ export type CreatePendingBillInput = {
 	storageKey: string;
 };
 
+export type CreateLlmAttemptInput = {
+	billId: string;
+	attemptNumber: number;
+	provider: string;
+	model: string;
+	requestId: string | null;
+	durationMs: number;
+	tokensInput: number | null;
+	tokensOutput: number | null;
+	status: LlmAttemptStatus;
+	errorCode: string | null;
+	errorMessage: string | null;
+	rawResponseJson: unknown | null;
+};
+
+export type MarkBillProcessingSuccessInput = {
+	billId: string;
+	customerNumber: string | null;
+	referenceMonth: string;
+	referenceMonthDate: Date;
+	extractedJson: Record<string, unknown>;
+	energyConsumptionKwh: number | null;
+	compensatedEnergyKwh: number | null;
+	totalAmountWithoutGdBrl: number | null;
+	gdSavingsBrl: number | null;
+};
+
+export type MarkBillProcessingFailureInput = {
+	billId: string;
+	errorCode: string;
+	errorMessage: string;
+};
+
 export interface BillsRepositoryPort {
 	findBySha256(sha256: string): Promise<BillRecord | null>;
+	findById(id: string): Promise<BillRecord | null>;
+	findLlmAttemptsByBillId(billId: string): Promise<LlmAttemptRecord[]>;
 	createPending(input: CreatePendingBillInput): Promise<BillRecord>;
+	createLlmAttempt(input: CreateLlmAttemptInput): Promise<void>;
+	markProcessingSuccess(
+		input: MarkBillProcessingSuccessInput,
+	): Promise<BillRecord>;
+	markProcessingFailure(
+		input: MarkBillProcessingFailureInput,
+	): Promise<BillRecord>;
 }

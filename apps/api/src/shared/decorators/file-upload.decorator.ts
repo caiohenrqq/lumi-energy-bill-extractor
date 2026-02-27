@@ -6,7 +6,6 @@ import {
 	PayloadTooLargeException,
 } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
-import type { FastifyRequest } from 'fastify';
 
 export type UploadedFile = {
 	filename: string;
@@ -14,9 +13,13 @@ export type UploadedFile = {
 	buffer: Buffer;
 };
 
+type MultipartRequest = {
+	file(): Promise<MultipartFile | undefined>;
+};
+
 export const FileUpload = createParamDecorator(
 	async (_data: unknown, ctx: ExecutionContext): Promise<UploadedFile> => {
-		const req = ctx.switchToHttp().getRequest<FastifyRequest>();
+		const req = ctx.switchToHttp().getRequest<MultipartRequest>();
 
 		let file: MultipartFile | undefined;
 		try {
