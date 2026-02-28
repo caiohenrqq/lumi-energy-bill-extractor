@@ -36,6 +36,8 @@ describe('BillsQueryService', () => {
 			listFinanceDashboardPage: jest.fn(),
 			createPending: jest.fn(),
 			createLlmAttempt: jest.fn(),
+			getNextLlmAttemptNumber: jest.fn(),
+			markAsPendingForRetry: jest.fn(),
 			markProcessingSuccess: jest.fn(),
 			markProcessingFailure: jest.fn(),
 		};

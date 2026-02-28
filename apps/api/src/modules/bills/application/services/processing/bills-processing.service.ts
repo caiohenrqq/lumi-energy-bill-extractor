@@ -1,5 +1,6 @@
 import { AppConfigService } from '@core/config/app/app-config.service';
-import { sanitizeLogString } from '@core/logger/log-sanitizer';
+import { buildErrorLog } from '@core/logger/log-error';
+import { capLogArray, sanitizeLogString } from '@core/logger/log-sanitizer';
 import { RequestContextService } from '@core/request-context/request-context.service';
 import {
 	BILLS_LLM_EXTRACTOR,
@@ -33,17 +34,21 @@ export class BillsProcessingService {
 	async processPendingBill(
 		bill: BillRecord,
 		pdfBuffer: Buffer,
+		options?: { startingAttemptNumber?: number },
 	): Promise<BillRecord> {
 		const requestId = this.requestContext.getRequestId();
 		const startedAt = Date.now();
 		const maxAttempts = this.appConfig.retryLlmIfError
 			? this.appConfig.retryLlmMaxChances
 			: 1;
+		const startingAttemptNumber = options?.startingAttemptNumber ?? 1;
 		const extractorIdentity = this.billsLlmExtractor.describe();
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bill.processing.started',
+				requestId,
 				billId: bill.id,
+				sha256: bill.sha256,
 				maxAttempts,
 				provider: sanitizeLogString(extractorIdentity.provider),
 				model: sanitizeLogString(extractorIdentity.model),
@@ -51,7 +56,8 @@ export class BillsProcessingService {
 			'Bill processing started.',
 		);
 
-		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+		for (let index = 0; index < maxAttempts; index++) {
+			const attempt = startingAttemptNumber + index;
 			const attemptStartedAt = Date.now();
 			let attemptProvider = extractorIdentity.provider;
 			let attemptModel = extractorIdentity.model;
@@ -60,6 +66,21 @@ export class BillsProcessingService {
 			let rawResponseJson: unknown | null = null;
 
 			try {
+				this.logger.info(
+					{
+						event: 'llm.attempt.started',
+						requestId,
+						billId: bill.id,
+						sha256: bill.sha256,
+						attemptNumber: attempt,
+						maxAttempts,
+						operation: 'llm.extract',
+						model: sanitizeLogString(attemptModel),
+						provider: sanitizeLogString(attemptProvider),
+					},
+					'LLM extraction attempt started.',
+				);
+
 				const extraction = await this.billsLlmExtractor.extractFromPdf({
 					pdf: pdfBuffer,
 					filename: bill.originalFilename,
@@ -95,16 +116,19 @@ export class BillsProcessingService {
 				});
 				this.logger.info(
 					{
-						request_id: requestId,
+						event: 'llm.attempt.completed',
+						requestId,
 						billId: bill.id,
+						sha256: bill.sha256,
 						attemptNumber: attempt,
 						maxAttempts,
 						provider: sanitizeLogString(attemptProvider),
 						model: sanitizeLogString(attemptModel),
 						durationMs,
-						tokensInput,
-						tokensOutput,
+						promptTokens: tokensInput,
+						completionTokens: tokensOutput,
 						status: LLM_ATTEMPT_STATUS.SUCCESS,
+						operation: 'llm.extract',
 					},
 					'LLM attempt completed successfully.',
 				);
@@ -122,12 +146,29 @@ export class BillsProcessingService {
 				});
 				this.logger.info(
 					{
-						request_id: requestId,
+						event: 'bill.processing.completed',
+						requestId,
 						billId: bill.id,
+						sha256: bill.sha256,
 						finalStatus: processedBill.status,
-						totalDurationMs: Date.now() - startedAt,
+						durationMs: Date.now() - startedAt,
 					},
 					'Bill processing completed.',
+				);
+				this.logger.info(
+					{
+						event: 'metrics.derived',
+						requestId,
+						billId: bill.id,
+						sha256: bill.sha256,
+						fieldsUpdated: capLogArray([
+							'energyConsumptionKwh',
+							'compensatedEnergyKwh',
+							'totalAmountWithoutGdBrl',
+							'gdSavingsBrl',
+						]),
+					},
+					'Derived metrics persisted.',
 				);
 				return processedBill;
 			} catch (error) {
@@ -151,23 +192,30 @@ export class BillsProcessingService {
 
 				this.logger.warn(
 					{
-						request_id: requestId,
+						event: 'llm.attempt.fail',
+						requestId,
 						billId: bill.id,
+						sha256: bill.sha256,
 						attemptNumber: attempt,
 						maxAttempts,
 						provider: sanitizeLogString(attemptProvider),
 						model: sanitizeLogString(attemptModel),
 						durationMs,
-						tokensInput,
-						tokensOutput,
+						promptTokens: tokensInput,
+						completionTokens: tokensOutput,
+						status: LLM_ATTEMPT_STATUS.FAILURE,
+						operation: 'llm.extract',
+						...buildErrorLog(error, {
+							includeStack: false,
+							isOperational: true,
+						}),
 						errorCode: sanitizeLogString(code),
 						errorMessage: sanitizeLogString(message),
-						status: LLM_ATTEMPT_STATUS.FAILURE,
 					},
 					'LLM attempt failed.',
 				);
 
-				if (attempt === maxAttempts) {
+				if (index + 1 === maxAttempts) {
 					await this.billsRepository.markProcessingFailure({
 						billId: bill.id,
 						errorCode: code,
@@ -175,10 +223,16 @@ export class BillsProcessingService {
 					});
 					this.logger.error(
 						{
-							request_id: requestId,
+							event: 'bill.processing.failed',
+							requestId,
 							billId: bill.id,
+							sha256: bill.sha256,
 							finalStatus: 'FAILURE',
-							totalDurationMs: Date.now() - startedAt,
+							durationMs: Date.now() - startedAt,
+							...buildErrorLog(error, {
+								includeStack: true,
+								isOperational: true,
+							}),
 							errorCode: sanitizeLogString(code),
 							errorMessage: sanitizeLogString(message),
 						},

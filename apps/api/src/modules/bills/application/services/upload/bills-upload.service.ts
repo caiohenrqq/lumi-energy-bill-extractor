@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { buildErrorLog } from '@core/logger/log-error';
 import { sanitizeLogString } from '@core/logger/log-sanitizer';
 import { RequestContextService } from '@core/request-context/request-context.service';
 import {
@@ -17,6 +18,7 @@ import { ERROR_CODES } from '@shared/constants/error-codes';
 import { PROCESSING_STATUS } from '@shared/constants/processing-status';
 import { PinoLogger } from 'nestjs-pino';
 import { BillsProcessingService } from '../processing/bills-processing.service';
+import { BillsRetryService } from '../retry/bills-retry.service';
 
 @Injectable()
 export class BillsUploadService {
@@ -26,6 +28,7 @@ export class BillsUploadService {
 		@Inject(BILLS_STORAGE)
 		private readonly billsStorage: BillsStoragePort,
 		private readonly billsProcessingService: BillsProcessingService,
+		private readonly billsRetryService: BillsRetryService,
 		private readonly requestContext: RequestContextService,
 		private readonly logger: PinoLogger,
 	) {}
@@ -41,22 +44,38 @@ export class BillsUploadService {
 		const sha256 = createHash('sha256').update(input.buffer).digest('hex');
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bill.upload.start',
+				requestId,
 				filename: sanitizeLogString(input.filename),
 				mimeType: sanitizeLogString(input.mimetype),
 				fileSizeBytes: input.buffer.length,
-				sha256Prefix: sha256.slice(0, 12),
+				sha256,
 			},
 			'Bill upload accepted.',
 		);
 
 		const existingBill = await this.billsRepository.findBySha256(sha256);
 		if (existingBill) {
+			if (existingBill.status === PROCESSING_STATUS.FAILURE) {
+				const retriedBill = await this.billsRetryService.retryFailedBillById(
+					existingBill.id,
+				);
+				return { bill: retriedBill, duplicated: false };
+			}
+			if (existingBill.status === PROCESSING_STATUS.PENDING) {
+				throw new BadRequestException({
+					code: ERROR_CODES.VALIDATION_ERROR,
+					message: 'Bill is already pending processing.',
+				});
+			}
+
 			this.logger.info(
 				{
-					request_id: requestId,
+					event: 'bill.duplicate_ignored',
+					requestId,
 					billId: existingBill.id,
 					status: existingBill.status,
+					sha256,
 				},
 				'Duplicate bill detected by hash.',
 			);
@@ -89,20 +108,22 @@ export class BillsUploadService {
 			}
 			this.logger.info(
 				{
-					request_id: requestId,
+					event: 'bill.upload.persisted',
+					requestId,
 					billId: bill.id,
 					storageKey,
+					sha256,
 				},
 				'Pending bill metadata persisted.',
 			);
 		} catch (error) {
 			this.logger.error(
 				{
-					request_id: requestId,
+					event: 'bill.upload.fail',
+					requestId,
 					storageKey,
-					error:
-						sanitizeLogString(error instanceof Error ? error.message : null) ??
-						'unknown error',
+					sha256,
+					...buildErrorLog(error, { includeStack: true }),
 				},
 				'Failed to persist bill metadata. Cleaning up storage.',
 			);
@@ -113,8 +134,10 @@ export class BillsUploadService {
 			if (duplicatedBill) {
 				this.logger.info(
 					{
-						request_id: requestId,
+						event: 'bill.duplicate_ignored',
+						requestId,
 						billId: duplicatedBill.id,
+						sha256,
 					},
 					'Duplicate bill detected after persistence race.',
 				);
@@ -137,9 +160,11 @@ export class BillsUploadService {
 		);
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bill.uploaded',
+				requestId,
 				billId: processedBill.id,
 				status: processedBill.status,
+				sha256,
 			},
 			'Bill upload flow completed.',
 		);

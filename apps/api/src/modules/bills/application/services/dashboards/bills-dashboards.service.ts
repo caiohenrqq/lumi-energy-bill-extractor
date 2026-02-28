@@ -32,7 +32,8 @@ export class BillsDashboardsService {
 		const parsedQuery = parseDashboardQuery(query);
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.dashboard.energy.start',
+				requestId,
 				dashboardType: 'energy',
 				customerNumber: sanitizeLogString(parsedQuery.customerNumber),
 				referenceMonthDate:
@@ -67,7 +68,8 @@ export class BillsDashboardsService {
 		};
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.dashboard.energy.success',
+				requestId,
 				dashboardType: 'energy',
 				itemsCount: response.items.length,
 				nextCursor: response.pageInfo.nextCursor ? 'present' : 'absent',
@@ -85,7 +87,8 @@ export class BillsDashboardsService {
 		const parsedQuery = parseDashboardQuery(query);
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.dashboard.finance.start',
+				requestId,
 				dashboardType: 'finance',
 				customerNumber: sanitizeLogString(parsedQuery.customerNumber),
 				referenceMonthDate:
@@ -120,7 +123,8 @@ export class BillsDashboardsService {
 		};
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.dashboard.finance.success',
+				requestId,
 				dashboardType: 'finance',
 				itemsCount: response.items.length,
 				nextCursor: response.pageInfo.nextCursor ? 'present' : 'absent',

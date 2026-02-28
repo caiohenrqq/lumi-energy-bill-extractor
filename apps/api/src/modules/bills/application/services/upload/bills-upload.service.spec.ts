@@ -5,6 +5,7 @@ import {
 } from '@modules/bills/application/ports/bills-repository.port';
 import { type BillsStoragePort } from '@modules/bills/application/ports/bills-storage.port';
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
+import { BillsRetryService } from '@modules/bills/application/services/retry/bills-retry.service';
 import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import { BadRequestException } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
@@ -29,6 +30,7 @@ describe('BillsUploadService', () => {
 	let repository: jest.Mocked<BillsRepositoryPort>;
 	let storage: jest.Mocked<BillsStoragePort>;
 	let processingService: jest.Mocked<BillsProcessingService>;
+	let retryService: jest.Mocked<BillsRetryService>;
 	let requestContext: jest.Mocked<RequestContextService>;
 	let logger: jest.Mocked<PinoLogger>;
 
@@ -42,16 +44,23 @@ describe('BillsUploadService', () => {
 			listFinanceDashboardPage: jest.fn(),
 			createPending: jest.fn(),
 			createLlmAttempt: jest.fn(),
+			getNextLlmAttemptNumber: jest.fn(),
+			markAsPendingForRetry: jest.fn(),
 			markProcessingSuccess: jest.fn(),
 			markProcessingFailure: jest.fn(),
 		};
 		storage = {
 			savePdf: jest.fn(),
+			readPdf: jest.fn(),
 			deletePdf: jest.fn(),
 		};
 		processingService = {
 			processPendingBill: jest.fn(),
 		} as unknown as jest.Mocked<BillsProcessingService>;
+		retryService = {
+			retryFailedBillById: jest.fn(),
+			forceRetryById: jest.fn(),
+		} as unknown as jest.Mocked<BillsRetryService>;
 		requestContext = {
 			getRequestId: jest.fn().mockReturnValue('req-test-id'),
 			runWithRequestId: jest.fn(),
@@ -66,13 +75,14 @@ describe('BillsUploadService', () => {
 			repository,
 			storage,
 			processingService,
+			retryService,
 			requestContext,
 			logger,
 		);
 	});
 
 	it('returns existing bill when upload is duplicated by sha256', async () => {
-		const existing = createBillRecord({ id: 'existing-id' });
+		const existing = createBillRecord({ id: 'existing-id', status: 'SUCCESS' });
 		repository.findBySha256.mockResolvedValue(existing);
 
 		const result = await service.uploadBill({
@@ -85,10 +95,48 @@ describe('BillsUploadService', () => {
 		expect(repository.createPending).not.toHaveBeenCalled();
 		expect(storage.savePdf).not.toHaveBeenCalled();
 		expect(processingService.processPendingBill).not.toHaveBeenCalled();
+		expect(retryService.retryFailedBillById).not.toHaveBeenCalled();
 		expect(logger.info).toHaveBeenCalledWith(
-			expect.objectContaining({ request_id: 'req-test-id' }),
+			expect.objectContaining({ requestId: 'req-test-id' }),
 			expect.any(String),
 		);
+	});
+
+	it('retries existing failed duplicate and returns duplicated false', async () => {
+		const existing = createBillRecord({ id: 'failed-id', status: 'FAILURE' });
+		const retried = createBillRecord({ id: 'failed-id', status: 'SUCCESS' });
+		repository.findBySha256.mockResolvedValue(existing);
+		retryService.retryFailedBillById.mockResolvedValue(retried);
+
+		const result = await service.uploadBill({
+			filename: 'bill.pdf',
+			mimetype: 'application/pdf',
+			buffer: Buffer.from('%PDF-failed', 'ascii'),
+		});
+
+		expect(result).toEqual({ bill: retried, duplicated: false });
+		expect(retryService.retryFailedBillById).toHaveBeenCalledWith('failed-id');
+		expect(storage.savePdf).not.toHaveBeenCalled();
+		expect(repository.createPending).not.toHaveBeenCalled();
+	});
+
+	it('rejects duplicate retry when existing bill is pending', async () => {
+		repository.findBySha256.mockResolvedValue(
+			createBillRecord({ id: 'pending-id', status: 'PENDING' }),
+		);
+
+		await expect(
+			service.uploadBill({
+				filename: 'bill.pdf',
+				mimetype: 'application/pdf',
+				buffer: Buffer.from('%PDF-pending', 'ascii'),
+			}),
+		).rejects.toMatchObject({
+			response: {
+				code: ERROR_CODES.VALIDATION_ERROR,
+				message: 'Bill is already pending processing.',
+			},
+		});
 	});
 
 	it('uploads pending bill and delegates processing', async () => {

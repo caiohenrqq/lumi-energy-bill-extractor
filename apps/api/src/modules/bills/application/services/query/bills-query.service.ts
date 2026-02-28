@@ -30,8 +30,14 @@ export class BillsQueryService {
 		if (!bill) {
 			this.logger.warn(
 				{
-					request_id: requestId,
+					event: 'bills.attempts.fail',
+					requestId,
 					billId,
+					error: {
+						type: 'NotFound',
+						code: ERROR_CODES.VALIDATION_ERROR,
+						message: 'Bill not found.',
+					},
 				},
 				'Bill not found while listing attempts.',
 			);
@@ -44,7 +50,8 @@ export class BillsQueryService {
 		const attempts = await this.billsRepository.findLlmAttemptsByBillId(billId);
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.attempts.success',
+				requestId,
 				billId,
 				attemptsCount: attempts.length,
 			},
@@ -62,7 +69,8 @@ export class BillsQueryService {
 		const parsedQuery = parseListBillsQuery(query);
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.list.start',
+				requestId,
 				customerNumber: sanitizeLogString(parsedQuery.customerNumber),
 				referenceMonthDate:
 					parsedQuery.referenceMonthDate?.toISOString() ?? null,
@@ -95,7 +103,8 @@ export class BillsQueryService {
 		};
 		this.logger.info(
 			{
-				request_id: requestId,
+				event: 'bills.list.success',
+				requestId,
 				itemsCount: result.items.length,
 				nextCursor: response.pageInfo.nextCursor ? 'present' : 'absent',
 			},

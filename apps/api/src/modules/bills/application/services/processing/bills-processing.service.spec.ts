@@ -42,6 +42,8 @@ describe('BillsProcessingService', () => {
 			listFinanceDashboardPage: jest.fn(),
 			createPending: jest.fn(),
 			createLlmAttempt: jest.fn(),
+			getNextLlmAttemptNumber: jest.fn(),
+			markAsPendingForRetry: jest.fn(),
 			markProcessingSuccess: jest.fn(),
 			markProcessingFailure: jest.fn(),
 		};
@@ -122,7 +124,7 @@ describe('BillsProcessingService', () => {
 			expect.objectContaining({ billId: 'new-id', energyConsumptionKwh: 12 }),
 		);
 		expect(logger.info).toHaveBeenCalledWith(
-			expect.objectContaining({ request_id: 'req-test-id', billId: 'new-id' }),
+			expect.objectContaining({ requestId: 'req-test-id', billId: 'new-id' }),
 			expect.any(String),
 		);
 	});
@@ -199,6 +201,40 @@ describe('BillsProcessingService', () => {
 		expect(result).toEqual(success);
 		expect(repository.createLlmAttempt).toHaveBeenCalledTimes(2);
 		expect(repository.markProcessingFailure).not.toHaveBeenCalled();
+	});
+
+	it('starts retries from provided attempt number', async () => {
+		repository.createLlmAttempt.mockResolvedValue(undefined);
+		const success = createBillRecord({ id: 'offset-id', status: 'SUCCESS' });
+		repository.markProcessingSuccess.mockResolvedValue(success);
+		llmExtractor.extractFromPdf.mockResolvedValue({
+			parsed: {
+				customer_number: '123',
+				reference_month: 'JAN/2026',
+				electric_energy: { quantity_kwh: 1, value_brl: 1 },
+				sceee_energy_without_icms: { quantity_kwh: 1, value_brl: 1 },
+				compensated_energy_gd_i: { quantity_kwh: 1, value_brl: 1 },
+				municipal_public_lighting_contribution: { value_brl: 1 },
+			},
+			raw: '{}',
+			usage: { inputTokens: 1, outputTokens: 1 },
+			model: OPENAI_MODEL,
+			provider: OPENAI_PROVIDER,
+		});
+
+		await service.processPendingBill(
+			createBillRecord({ id: 'offset-id' }),
+			Buffer.from('%PDF-offset', 'ascii'),
+			{ startingAttemptNumber: 2 },
+		);
+
+		expect(repository.createLlmAttempt).toHaveBeenCalledWith(
+			expect.objectContaining({
+				billId: 'offset-id',
+				attemptNumber: 2,
+				status: 'SUCCESS',
+			}),
+		);
 	});
 
 	it('marks failure and throws when all attempts fail', async () => {
