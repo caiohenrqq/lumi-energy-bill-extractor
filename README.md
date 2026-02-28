@@ -88,6 +88,8 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
   - Estrutura previsível melhora manutenção, onboarding e revisão técnica.
   - Aumenta velocidade de evolução com menor risco de regressão, inclusive com apoio de agentes de IA.
 
+<img width="3468" height="904" alt="mermaid-diagram(1)" src="https://github.com/user-attachments/assets/1dbaf20d-24b5-4958-9e59-7e4c7e065242" />
+
 #### 3. Regras Definidas (o quê e por quê seguimos)
 
 - **Idempotência de upload (custo + consistência)**:
