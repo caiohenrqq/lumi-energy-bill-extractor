@@ -9,10 +9,10 @@ type SimpleCardProps = {
 
 export const SimpleCard = ({ title, value, subtitle, children }: SimpleCardProps) => {
 	return (
-		<section className="rounded-2xl border border-slate-200 bg-white p-6">
-			<p className="text-sm text-slate-600">{title}</p>
-			<p className="mt-2 text-2xl font-semibold text-slate-900">{value}</p>
-			{subtitle ? <p className="mt-1 text-sm text-slate-500">{subtitle}</p> : null}
+		<section className="surface-panel rounded-2xl p-6">
+			<p className="text-sm text-[var(--text-muted)]">{title}</p>
+			<p className="mt-2 text-2xl font-semibold text-[var(--text-main)]">{value}</p>
+			{subtitle ? <p className="mt-1 text-sm text-[var(--text-muted)]">{subtitle}</p> : null}
 			{children ? <div className="mt-4">{children}</div> : null}
 		</section>
 	);

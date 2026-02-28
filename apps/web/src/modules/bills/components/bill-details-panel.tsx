@@ -11,16 +11,16 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 	const { t, formatCurrency, formatDate, formatKwh } = useI18n();
 
 	return (
-		<aside className="w-full rounded-2xl border border-slate-200 bg-white p-5 lg:w-[380px]">
+		<aside className="surface-panel w-full rounded-2xl p-5 lg:w-[380px]">
 			<div className="mb-4 flex items-start justify-between gap-3">
 				<div>
-					<h3 className="text-lg font-semibold text-slate-900">{t.details.title}</h3>
-					<p className="text-sm text-slate-600">{bill.originalFilename}</p>
+					<h3 className="text-lg font-semibold text-[var(--text-main)]">{t.details.title}</h3>
+					<p className="text-sm text-[var(--text-muted)]">{bill.originalFilename}</p>
 				</div>
 				<button
 					type="button"
 					onClick={onClose}
-					className="rounded-xl px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					className="rounded-xl px-2.5 py-1.5 text-sm font-medium text-[var(--text-muted)] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 				>
 					{t.actions.close}
 				</button>
@@ -28,61 +28,61 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 
 			<dl className="space-y-3 text-sm">
 				<div>
-					<dt className="text-slate-500">{t.labels.status}</dt>
+					<dt className="text-[var(--text-muted)]">{t.labels.status}</dt>
 					<dd className="mt-1">
 						<BillStatusBadge status={bill.status} />
 					</dd>
 				</div>
 				<div>
-					<dt className="text-slate-500">{t.labels.referenceMonth}</dt>
-					<dd className="mt-1 text-slate-900">
+					<dt className="text-[var(--text-muted)]">{t.labels.referenceMonth}</dt>
+					<dd className="mt-1 text-[var(--text-main)]">
 						{bill.referenceMonth ?? t.states.notAvailable}
 					</dd>
 				</div>
 				<div>
-					<dt className="text-slate-500">{t.labels.customerNumber}</dt>
-					<dd className="mt-1 text-slate-900">
+					<dt className="text-[var(--text-muted)]">{t.labels.customerNumber}</dt>
+					<dd className="mt-1 text-[var(--text-main)]">
 						{bill.customerNumber ?? t.states.notAvailable}
 					</dd>
 				</div>
 				<div>
-					<dt className="text-slate-500">{t.labels.createdAt}</dt>
-					<dd className="mt-1 text-slate-900">{formatDate(bill.createdAt)}</dd>
+					<dt className="text-[var(--text-muted)]">{t.labels.createdAt}</dt>
+					<dd className="mt-1 text-[var(--text-main)]">{formatDate(bill.createdAt)}</dd>
 				</div>
 			</dl>
 
 			<div className="mt-6 space-y-2">
-				<h4 className="text-sm font-medium text-slate-800">
+				<h4 className="text-sm font-semibold text-[var(--text-main)]">
 					{t.details.extractedTitle}
 				</h4>
-				<dl className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+				<dl className="space-y-3 rounded-xl border border-[var(--surface-border)] bg-white/75 p-3 text-sm">
 					<div>
-						<dt className="text-slate-500">{t.details.energyConsumption}</dt>
-						<dd className="mt-1 text-slate-900">
+						<dt className="text-[var(--text-muted)]">{t.details.energyConsumption}</dt>
+						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.energyConsumptionKwh === null
 								? t.states.notAvailable
 								: formatKwh(bill.energyConsumptionKwh)}
 						</dd>
 					</div>
 					<div>
-						<dt className="text-slate-500">{t.details.compensatedEnergy}</dt>
-						<dd className="mt-1 text-slate-900">
+						<dt className="text-[var(--text-muted)]">{t.details.compensatedEnergy}</dt>
+						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.compensatedEnergyKwh === null
 								? t.states.notAvailable
 								: formatKwh(bill.compensatedEnergyKwh)}
 						</dd>
 					</div>
 					<div>
-						<dt className="text-slate-500">{t.details.totalAmount}</dt>
-						<dd className="mt-1 text-slate-900">
+						<dt className="text-[var(--text-muted)]">{t.details.totalAmount}</dt>
+						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.totalAmountWithoutGdBrl === null
 								? t.states.notAvailable
 								: formatCurrency(bill.totalAmountWithoutGdBrl)}
 						</dd>
 					</div>
 					<div>
-						<dt className="text-slate-500">{t.details.gdSavings}</dt>
-						<dd className="mt-1 text-slate-900">
+						<dt className="text-[var(--text-muted)]">{t.details.gdSavings}</dt>
+						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.gdSavingsBrl === null
 								? t.states.notAvailable
 								: formatCurrency(bill.gdSavingsBrl)}

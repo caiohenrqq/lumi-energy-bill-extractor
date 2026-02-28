@@ -17,8 +17,10 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 		<section className="space-y-7">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
-					<h2 className="text-2xl font-semibold text-slate-900">{t.dashboard.title}</h2>
-					<p className="text-sm text-slate-600">{t.dashboard.subtitle}</p>
+					<h2 className="text-2xl font-semibold text-[var(--text-main)]">
+						{t.dashboard.title}
+					</h2>
+					<p className="text-sm text-[var(--text-muted)]">{t.dashboard.subtitle}</p>
 				</div>
 				<div className="flex gap-2.5">
 					<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
@@ -31,7 +33,7 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 					{Array.from({ length: 4 }).map((_, index) => (
 						<div
 							key={`dashboard-skeleton-${index + 1}`}
-							className="rounded-2xl border border-slate-200 bg-white p-6"
+							className="surface-panel rounded-2xl p-6"
 						>
 							<SkeletonBlock className="h-4 w-24" />
 							<SkeletonBlock className="mt-4 h-8 w-36" />

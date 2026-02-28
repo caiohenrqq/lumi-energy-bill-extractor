@@ -21,7 +21,9 @@ export const BillStatusBadge = ({ status }: BillStatusBadgeProps) => {
 				: t.bills.status.pending;
 
 	return (
-		<span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${className}`}>
+		<span
+			className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold tracking-wide ${className}`}
+		>
 			{label}
 		</span>
 	);

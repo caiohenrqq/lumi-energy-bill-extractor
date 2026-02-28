@@ -43,13 +43,13 @@ const AppContent = () => {
 			onTabChange={setActiveTab}
 		>
 			{successMessage ? (
-				<div className="mb-7 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+				<div className="mb-7 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3 text-sm text-emerald-900 shadow-sm">
 					<div className="flex items-center justify-between gap-3">
 						<span>{successMessage}</span>
 						<button
 							type="button"
 							onClick={() => setSuccessMessage(null)}
-							className="rounded-xl px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+							className="rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
 						>
 							{t.actions.dismiss}
 						</button>

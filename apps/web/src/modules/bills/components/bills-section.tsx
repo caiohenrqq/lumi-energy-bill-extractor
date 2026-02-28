@@ -37,18 +37,18 @@ export const BillsSection = ({
 		<section className="space-y-7">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
-					<h2 className="text-2xl font-semibold text-slate-900">{t.bills.title}</h2>
-					<p className="text-sm text-slate-600">{t.bills.subtitle}</p>
+					<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.bills.title}</h2>
+					<p className="text-sm text-[var(--text-muted)]">{t.bills.subtitle}</p>
 				</div>
 				<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
 			</div>
 
 			{loading ? (
-				<div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+				<div className="surface-panel min-w-0 overflow-hidden rounded-2xl">
 					<div className="overflow-x-auto">
 						<table className="min-w-full">
 							<thead>
-								<tr className="bg-slate-50">
+								<tr className="bg-[var(--brand-soft)]/70">
 									{Array.from({ length: 5 }).map((_, index) => (
 										<th key={`bills-head-skeleton-${index + 1}`} className="px-4 py-3">
 											<SkeletonBlock className="h-3 w-20" />
@@ -58,7 +58,10 @@ export const BillsSection = ({
 							</thead>
 							<tbody>
 								{Array.from({ length: 6 }).map((_, rowIndex) => (
-									<tr key={`bills-row-skeleton-${rowIndex + 1}`} className="border-t border-slate-100">
+									<tr
+										key={`bills-row-skeleton-${rowIndex + 1}`}
+										className="border-t border-[var(--surface-border)]/60"
+									>
 										<td className="px-4 py-3">
 											<SkeletonBlock className="h-4 w-52" />
 										</td>
@@ -90,11 +93,11 @@ export const BillsSection = ({
 
 			{!loading && !error && items.length > 0 ? (
 				<div className="flex flex-col gap-5 lg:flex-row">
-					<div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+					<div className="surface-panel min-w-0 flex-1 overflow-hidden rounded-2xl">
 						<div className="overflow-x-auto">
-							<table className="min-w-full divide-y divide-slate-200">
+							<table className="min-w-full divide-y divide-[var(--surface-border)]">
 								<thead>
-									<tr className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+									<tr className="bg-[var(--brand-soft)]/80 text-left text-xs uppercase tracking-wide text-[var(--text-muted)]">
 										<th className="px-4 py-3">{t.labels.filename}</th>
 										<th className="px-4 py-3">{t.labels.referenceMonth}</th>
 										<th className="px-4 py-3">{t.labels.status}</th>
@@ -102,22 +105,26 @@ export const BillsSection = ({
 										<th className="px-4 py-3">{t.labels.actions}</th>
 									</tr>
 								</thead>
-								<tbody className="divide-y divide-slate-100">
+								<tbody className="divide-y divide-[var(--surface-border)]/70">
 									{items.map((bill) => (
 										<tr
 											key={bill.id}
-											className={bill.id === highlightedBillId ? 'bg-blue-50' : 'bg-white'}
+											className={`transition-colors hover:bg-white ${
+												bill.id === highlightedBillId
+													? 'bg-[var(--brand-soft)]'
+													: 'bg-white/70'
+											}`}
 										>
-											<td className="px-4 py-3 text-sm text-slate-800">
+											<td className="px-4 py-3 text-sm font-medium text-[var(--text-main)]">
 												{bill.originalFilename}
 											</td>
-											<td className="px-4 py-3 text-sm text-slate-700">
+											<td className="px-4 py-3 text-sm text-[var(--text-muted)]">
 												{bill.referenceMonth ?? t.states.notAvailable}
 											</td>
 											<td className="px-4 py-3">
 												<BillStatusBadge status={bill.status} />
 											</td>
-											<td className="px-4 py-3 text-sm text-slate-700">
+											<td className="px-4 py-3 text-sm text-[var(--text-muted)]">
 												{formatDate(bill.createdAt)}
 											</td>
 											<td className="px-4 py-3">
@@ -126,7 +133,7 @@ export const BillsSection = ({
 													onClick={() => setSelectedBillId(bill.id)}
 													aria-label={t.actions.view}
 													title={t.actions.view}
-													className="rounded-xl p-2 text-blue-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+													className="rounded-xl p-2 text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 												>
 													<Eye size={16} aria-hidden="true" />
 												</button>
@@ -138,7 +145,7 @@ export const BillsSection = ({
 						</div>
 
 						{hasMore ? (
-							<div className="border-t border-slate-200 p-4">
+							<div className="border-t border-[var(--surface-border)] p-4">
 								<PrimaryButton
 									label={loadingMore ? t.states.loading : t.actions.loadMore}
 									disabled={loadingMore}
