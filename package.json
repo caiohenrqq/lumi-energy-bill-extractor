@@ -14,7 +14,16 @@
 		"docker:dev:down": "docker compose -f infrastructure/docker/docker-compose.dev.yml down",
 		"docker:dev:logs": "docker compose -f infrastructure/docker/docker-compose.dev.yml logs -f",
 		"docker:dev:sync-deps": "docker compose -f infrastructure/docker/docker-compose.dev.yml exec -T api sh -lc 'CI=true pnpm install --frozen-lockfile && pnpm api prisma:generate'",
-		"docker:dev:reset": "docker compose -f infrastructure/docker/docker-compose.dev.yml down -v && docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --build"
+		"docker:dev:reset": "docker compose -f infrastructure/docker/docker-compose.dev.yml down -v && docker compose -f infrastructure/docker/docker-compose.dev.yml up -d --build",
+		"web": "pnpm --filter web",
+		"start:dev:web": "pnpm web dev",
+		"build": "pnpm api build && pnpm web build",
+		"biome:check:api": "pnpm api biome:check",
+		"biome:check:web": "pnpm web biome:check",
+		"biome:check:all": "pnpm biome:check:api && pnpm biome:check:web",
+		"biome:fix:api": "pnpm api biome:fix",
+		"biome:fix:web": "pnpm web biome:fix",
+		"biome:fix:all": "pnpm biome:fix:api && pnpm biome:fix:web"
 	},
 	"keywords": [],
 	"author": "",
