@@ -1,9 +1,41 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+	:root {
+		--app-bg: #edf2f7;
+		--text-main: #10223d;
+		--text-muted: #51627f;
+		--surface: rgba(255, 255, 255, 0.9);
+		--surface-strong: #ffffff;
+		--surface-border: #d7e0ee;
+		--brand: #1759d8;
+		--brand-strong: #1147b1;
+		--brand-soft: #e6efff;
+	}
+
 	body {
-		@apply bg-slate-100 text-slate-900 antialiased;
+		@apply antialiased;
+		background-color: var(--app-bg);
+		color: var(--text-main);
+		font-family: 'Manrope', 'Segoe UI', sans-serif;
+		min-height: 100vh;
+	}
+
+	::selection {
+		background-color: #c7dbff;
+		color: #07152b;
+	}
+}
+
+@layer components {
+	.surface-panel {
+		background: var(--surface);
+		border: 1px solid var(--surface-border);
+		box-shadow: 0 16px 34px -28px rgba(12, 41, 96, 0.45);
+		backdrop-filter: blur(6px);
 	}
 }

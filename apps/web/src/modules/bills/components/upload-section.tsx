@@ -1,4 +1,5 @@
 import { useI18n } from '@core/i18n/hook';
+import { FileText, UploadCloud } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { StateMessage } from '@shared/components/state-message';
 import { ChangeEvent, useEffect, useState } from 'react';
@@ -63,32 +64,54 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 	return (
 		<section className="space-y-7">
 			<div className="space-y-1">
-				<h2 className="text-2xl font-semibold text-slate-900">{t.upload.title}</h2>
-				<p className="text-sm text-slate-600">{t.upload.subtitle}</p>
+				<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.upload.title}</h2>
+				<p className="text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
 			</div>
 
-			<div className="rounded-2xl border border-slate-200 bg-white p-6">
-				<label htmlFor="pdf-input" className="mb-2 block text-sm font-medium text-slate-700">
-					{t.upload.inputLabel}
-				</label>
+			<div className="surface-panel rounded-2xl p-6">
 				<input
 					id="pdf-input"
 					type="file"
 					accept=".pdf,application/pdf"
 					onChange={handleFileChange}
-					className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+					className="sr-only"
 				/>
+				<label
+					htmlFor="pdf-input"
+					className="group block cursor-pointer rounded-2xl border-2 border-dashed border-[var(--surface-border)] bg-white/80 p-6 text-center transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]/40 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brand)]"
+				>
+					<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)] transition-colors group-hover:bg-white">
+						<UploadCloud size={22} aria-hidden="true" />
+					</div>
+					<p className="mt-3 text-sm font-semibold text-[var(--text-main)]">
+						{t.upload.inputLabel}
+					</p>
+					<p className="mt-1 text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
+				</label>
 
 				{selectedFile ? (
-					<div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
-						<p>{selectedFile.name}</p>
-						<p className="text-slate-500">
+					<div className="mt-4 rounded-xl border border-[var(--surface-border)] bg-white p-4 text-sm text-[var(--text-main)]">
+						<div className="flex items-center gap-2">
+							<span className="rounded-lg bg-[var(--brand-soft)] p-1.5 text-[var(--brand)]">
+								<FileText size={16} aria-hidden="true" />
+							</span>
+							<p className="truncate font-semibold">{selectedFile.name}</p>
+						</div>
+						<p className="mt-2 text-[var(--text-muted)]">
 							{t.labels.fileSize}: {formatFileSize(selectedFile.size)}
 						</p>
+							<p className="mt-1 text-[var(--text-muted)]">{t.upload.inputLabel}</p>
+						<div className="mt-3">
+							<PrimaryButton
+								label={uploading ? t.upload.uploading : t.upload.submit}
+								onClick={() => void handleSubmit()}
+								disabled={uploading}
+							/>
+						</div>
 						<button
 							type="button"
 							onClick={clearFile}
-							className="mt-2 rounded-xl px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+							className="mt-3 rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 						>
 							{t.actions.remove}
 						</button>
@@ -104,11 +127,11 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 			) : null}
 
 			{previewUrl ? (
-				<div className="rounded-2xl border border-slate-200 bg-white p-4">
-					<h3 className="mb-3 text-sm font-medium text-slate-800">
+				<div className="surface-panel rounded-2xl p-4">
+					<h3 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
 						{t.upload.previewTitle}
 					</h3>
-					<div className="h-[520px] overflow-hidden rounded-xl border border-slate-200">
+					<div className="h-[520px] overflow-hidden rounded-xl border border-[var(--surface-border)]">
 						<iframe
 							title={t.upload.previewFrameTitle}
 							src={previewUrl}
@@ -118,11 +141,13 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 				</div>
 			) : null}
 
-			<PrimaryButton
-				label={uploading ? t.upload.uploading : t.upload.submit}
-				onClick={() => void handleSubmit()}
-				disabled={uploading}
-			/>
+			{!selectedFile ? (
+				<PrimaryButton
+					label={uploading ? t.upload.uploading : t.upload.submit}
+					onClick={() => void handleSubmit()}
+					disabled={uploading}
+				/>
+			) : null}
 		</section>
 	);
 };
