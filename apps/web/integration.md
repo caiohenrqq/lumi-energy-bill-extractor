@@ -77,7 +77,7 @@ Implement i18n with these rules:
 
 - Show API errors from thrown `Error.message`.
 - Timeout messages are already localized by interceptor.
-- For long-running upload flows, keep UI timeout >= backend processing window (currently upload is 60s).
+- For long-running upload flows, keep UI timeout >= back-end processing window (currently upload is 60s).
 
 ## 7) Suggested UI flows
 

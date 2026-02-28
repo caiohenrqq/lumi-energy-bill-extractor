@@ -67,7 +67,7 @@ Modos de execução:
 ## Documentação da API (Swagger)
 
 - Desenvolvimento: `http://localhost:3000/docs`
-- Produção: `https://<prod-api-domain>/docs` (espaço reservado para implantação futura)
+- Produção: `https://lumi-energy-bill-extractor-api.vercel.app/docs`
 
 Comportamento atual:
 - O Swagger é habilitado quando `NODE_ENV` não é `production`.
@@ -84,9 +84,12 @@ Fonte da verdade: [`src/core/config/env/env.schema.ts`](src/core/config/env/env.
 | `NODE_ENV` | Não | `development` | Modo de execução (`development`, `test`, `production`). | Executa em modo development por padrão. |
 | `APP_VERSION` | Não | `dev` | Versão injetada nos logs. | Logs emitem `version: "dev"`. |
 | `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | Não | `1` | Taxa de amostragem (`0..1`) para logs de requisições HTTP bem-sucedidas. | Todas as requisições bem-sucedidas são logadas. |
+| `CORS_ORIGINS` | Não | `*` | Origens permitidas para CORS (separadas por vírgula). | API aceita requisições de qualquer origem. |
 | `PORT` | Não | `3000` | Porta de escuta da API. | API escuta na `3000`. |
 | `MAX_UPLOAD_MB` | Não | `10` | Limite de tamanho de arquivo para uploads. | Uploads acima de 10MB retornam `413 FILE_TOO_LARGE`. |
+| `UPLOAD_DIR` | Não | `uploads` | Diretório local de armazenamento de arquivos (adapter local). | Arquivos são persistidos em `uploads`. |
 | `DATABASE_URL` | Sim | nenhum | String de conexão Prisma/PostgreSQL. | O app não pode realizar operações de BD sem um valor válido. |
+| `DIRECT_URL` | Não | nenhum | Conexão direta para migrations/CLI do Prisma. | Se ausente, Prisma CLI utiliza `DATABASE_URL`. |
 | `RETRY_LLM_IF_ERROR` | Não | `true` | Habilita loop de tentativa após falha na extração por LLM. | Loop de tentativa habilitado. |
 | `RETRY_LLM_MAX_CHANCES` | Não | `2` | Máximo de tentativas de extração. | Até 2 tentativas são executadas. |
 | `OPENAI_API_KEY` | Sim | nenhum | Chave de API para o adaptador de extração OpenAI. | Extração falha se ausente/inválida. |

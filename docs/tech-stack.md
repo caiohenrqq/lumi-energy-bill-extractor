@@ -13,7 +13,7 @@ This document defines the selected technologies and why they are used.
 - `application` exposes use-cases and repository ports.
 - `infrastructure` implements ports (for example, Prisma repositories).
 
-# Backend Framework
+# Back-end Framework
 
 ### NestJS + Fastify
 
