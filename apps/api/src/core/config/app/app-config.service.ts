@@ -18,6 +18,16 @@ export class AppConfigService {
 		return this.config.getOrThrow('PORT', { infer: true });
 	}
 
+	get appVersion() {
+		return this.config.getOrThrow('APP_VERSION', { infer: true });
+	}
+
+	get requestSuccessLogSampleRate() {
+		return this.config.getOrThrow('REQUEST_SUCCESS_LOG_SAMPLE_RATE', {
+			infer: true,
+		});
+	}
+
 	get maxUploadMb() {
 		return this.config.getOrThrow('MAX_UPLOAD_MB', { infer: true });
 	}

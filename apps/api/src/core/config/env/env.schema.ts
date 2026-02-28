@@ -17,6 +17,8 @@ export const envSchema = z.object({
 	NODE_ENV: z
 		.enum(['development', 'test', 'production'])
 		.default('development'),
+	APP_VERSION: z.string().trim().min(1).default('dev'),
+	REQUEST_SUCCESS_LOG_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
 	PORT: z.coerce.number().int().positive().default(3000),
 	MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
 	UPLOAD_DIR: z.string().trim().min(1).default('uploads'),

@@ -3,6 +3,7 @@ import { AppConfigService } from '@core/config/app/app-config.service';
 import { validateEnv } from '@core/config/env/env.config';
 import { PrismaModule } from '@core/database/prisma.module';
 import { DomainExceptionFilter } from '@core/filters/domain-exception.filter';
+import { HttpLoggingInterceptor } from '@core/interceptors/http-logging.interceptor';
 import { createPinoHttpConfig } from '@core/logger/pino-http.config';
 import { RequestContextMiddleware } from '@core/request-context/request-context.middleware';
 import { RequestContextModule } from '@core/request-context/request-context.module';
@@ -15,7 +16,7 @@ import {
 	RequestMethod,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 
 @Module({
@@ -43,6 +44,10 @@ import { LoggerModule } from 'nestjs-pino';
 		{
 			provide: APP_FILTER,
 			useClass: DomainExceptionFilter,
+		},
+		{
+			provide: APP_INTERCEPTOR,
+			useClass: HttpLoggingInterceptor,
 		},
 	],
 })

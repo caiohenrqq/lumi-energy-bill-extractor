@@ -12,9 +12,32 @@ export const createPinoHttpConfig = (
 ): Options<IncomingMessage, ServerResponse<IncomingMessage>> => {
 	return {
 		level: appConfig.logLevel,
-		customAttributeKeys: {
-			reqId: 'request_id',
+		autoLogging: false,
+		quietReqLogger: true,
+		quietResLogger: true,
+		base: {
+			service: 'api',
+			env: appConfig.nodeEnv,
+			version: appConfig.appVersion,
 		},
+		timestamp: () => `,"time":"${new Date().toISOString()}"`,
+		formatters: {
+			level: (levelLabel) => ({ level: levelLabel }),
+		},
+		customAttributeKeys: {
+			reqId: 'requestId',
+		},
+		transport: appConfig.isProduction
+			? undefined
+			: {
+					target: 'pino-pretty',
+					options: {
+						colorize: true,
+						singleLine: true,
+						translateTime: 'SYS:standard',
+						ignore: 'pid,hostname',
+					},
+				},
 		genReqId: (
 			req: IncomingMessage & { id?: unknown },
 			res: ServerResponse<IncomingMessage>,
@@ -32,8 +55,13 @@ export const createPinoHttpConfig = (
 			paths: [
 				'req.headers.authorization',
 				'req.headers.cookie',
+				'req.headers["set-cookie"]',
 				'req.headers["x-api-key"]',
 				'res.headers["set-cookie"]',
+				'req.body.password',
+				'req.body.token',
+				'req.body.accessToken',
+				'req.body.refreshToken',
 			],
 			remove: true,
 		},
