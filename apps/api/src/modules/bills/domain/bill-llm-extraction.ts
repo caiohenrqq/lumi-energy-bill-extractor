@@ -97,7 +97,6 @@ const normalizeCompensatedEnergyValue = (
 
 	return {
 		quantityKwh: value.quantity_kwh,
-		// GD compensation can appear negative on bills because it is a credit line.
 		valueBrl: value.value_brl === null ? null : Math.abs(value.value_brl),
 	};
 };
