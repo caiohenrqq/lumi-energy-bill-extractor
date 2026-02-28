@@ -1,3 +1,6 @@
 node_modules
 .env
 .pnpm-store/
+apps/web/dist/
+apps/web/.vite/
+apps/web/.cache/
