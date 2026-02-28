@@ -1,6 +1,8 @@
 <!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
 <a id="readme-top"></a>
 
+<img width="1706" height="1006" alt="{F839084F-AE64-4D6F-8A71-901140CA1A87}" src="https://github.com/user-attachments/assets/c051605c-4b17-4e9b-8889-ec893d4e9a22" />
+
 <!-- TABLE OF CONTENTS -->
 <details>
   <summary>Table of Contents</summary>
