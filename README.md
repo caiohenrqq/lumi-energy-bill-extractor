@@ -1,5 +1,8 @@
-<!-- Improved compatibility of back to top link: See: https://github.com/othneildrew/Best-README-Template/pull/73 -->
 <a id="readme-top"></a>
+
+# Lumi Energy Bill Extractor
+
+[English version (README.en.md)](./README.en.md)
 
 <!-- PROJECT SHIELDS -->
 [![Contributors][contributors-shield]][contributors-url]
@@ -10,51 +13,47 @@
 
 <!-- TABLE OF CONTENTS -->
 <details>
-  <summary>Table of Contents</summary>
+  <summary>Sumário</summary>
   <ol>
     <li>
-      <a href="#about-the-project">About The Project</a>
+      <a href="#sobre-o-projeto">Sobre o Projeto</a>
       <ul>
-        <li><a href="#built-with">Built With</a></li>
-        <li><a href="#technical-decisions">Technical Decisions</a></li>
+        <li><a href="#tecnologias">Tecnologias</a></li>
+        <li><a href="#decisões-técnicas">Decisões Técnicas</a></li>
       </ul>
     </li>
-    <li><a href="#live-website">Live Website</a></li>
-    <li><a href="#api-docs-swagger">API Docs (Swagger)</a></li>
+    <li><a href="#site-ao-vivo">Site ao Vivo</a></li>
+    <li><a href="#documentação-da-api-swagger">Documentação da API (Swagger)</a></li>
     <li>
-      <a href="#getting-started">Getting Started</a>
+      <a href="#primeiros-passos">Primeiros Passos</a>
       <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#environment-keys-required">Environment Keys Required</a></li>
+        <li><a href="#pré-requisitos">Pré-requisitos</a></li>
+        <li><a href="#instalação">Instalação</a></li>
+        <li><a href="#variáveis-de-ambiente-necessárias">Variáveis de Ambiente Necessárias</a></li>
       </ul>
     </li>
-    <li><a href="#usage">Usage</a></li>
-    <li><a href="#license">License</a></li>
+    <li><a href="#uso">Uso</a></li>
+    <li><a href="#licença">Licença</a></li>
   </ol>
 </details>
 
 <!-- ABOUT THE PROJECT -->
-## About The Project
+## Sobre o Projeto
 
-[![Project Preview][project-screenshot]](#)
+Este repositório é a visão geral da raiz do monorepo Lumi Energy Bill Extractor.
 
-<!-- TODO: replace the image path above with the real product screenshot when available. -->
+Em alto nível, o projeto:
+- recebe PDFs de faturas de energia elétrica
+- extrai campos estruturados usando LLM (Inteligência Artificial)
+- persiste dados de faturas e tentativas de extração
+- expõe APIs para listagem e dashboards (painéis)
 
-This repository is the root overview for the Lumi Energy Bill Extractor monorepo.
+O comportamento detalhado da API, endpoints e especificidades operacionais estão documentados em:
+- [apps/api/README.md](./apps/api/README.md)
 
-At a high level, the project:
-- receives electricity bill PDFs
-- extracts structured fields using LLM
-- persists bill and attempt data
-- exposes APIs for listing and dashboards
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-Detailed API behavior, endpoints, and operational specifics are documented in:
-- [apps/api/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/apps/api/README.md)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-### Built With
+### Tecnologias
 
 - TypeScript
 - NestJS (Fastify)
@@ -62,108 +61,113 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
 - PostgreSQL
 - Docker Compose
 - pnpm workspaces
+- React (Vite)
+- Tailwind CSS
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-### Technical Decisions
+### Decisões Técnicas
 
-- **Node.js + NestJS (Fastify adapter)**: chosen for a typed, modular backend with strong DI/testing patterns and good performance for I/O-heavy PDF + LLM workflows.
-- **Prisma ORM**: chosen for type-safe DB access, schema-driven migrations, and predictable repository code in a TypeScript codebase.
-- **PostgreSQL**: chosen for relational consistency, mature indexing/querying, and stable production behavior for bill/attempt history data.
-- **OpenAI (Responses API)**: chosen as the first LLM provider due to high JSON extraction reliability with schema-constrained outputs.
-- **Docker Compose (dev)**: chosen to standardize local runtime (API + DB) and reduce environment drift across machines.
+- **Node.js + NestJS (Fastify adapter)**: escolhido para um backend tipado e modular com fortes padrões de DI/testes e bom desempenho para fluxos de trabalho de PDF + LLM pesados em I/O.
+- **Prisma ORM**: escolhido para acesso seguro ao banco de dados por tipos, migrações orientadas por esquema e código de repositório previsível em uma base de código TypeScript.
+- **PostgreSQL**: escolhido para consistência relacional, indexação/consulta madura e comportamento de produção estável para dados históricos de faturas/tentativas.
+- **OpenAI (Responses API)**: escolhido como o primeiro provedor de LLM devido à alta confiabilidade de extração JSON com saídas restritas por esquema.
+- **Docker Compose (dev)**: escolhido para padronizar o ambiente local (API + DB) e reduzir a deriva de ambiente entre máquinas.
 
-## Live Website
+## Site ao Vivo
 
-- `TBD` (add production/staging URL here when available)
+- `TBD` (adicionar URL de produção/staging aqui quando disponível)
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## API Docs (Swagger)
+## Documentação da API (Swagger)
 
-- Development: `http://localhost:3000/docs`
-- Production: `https://<prod-api-domain>/docs` (placeholder for future deployment)
+- Desenvolvimento: `http://localhost:3000/docs`
+- Produção: `https://<prod-api-domain>/docs` (espaço reservado para implantação futura)
 
-Swagger is enabled only outside production in current code. If production docs are exposed later, use the production URL above.
+O Swagger está habilitado apenas fora de produção no código atual.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 <!-- GETTING STARTED -->
-## Getting Started
+## Primeiros Passos
 
-### Prerequisites
+### Pré-requisitos
 
 - Node.js 22+
 - pnpm 10+
-- Docker + Docker Compose (for local API + database runtime)
+- Docker + Docker Compose (para ambiente local de API + banco de dados)
 
-### Installation
+### Instalação
 
-1. Clone the repo
+1. Clone o repositório
    ```sh
    git clone https://github.com/henrqq/lumi-energy-bill-extractor.git
    cd lumi-energy-bill-extractor
    ```
-2. Install dependencies
+2. Instale as dependências
    ```sh
    pnpm install
    ```
-3. Prepare env files
+3. Prepare os arquivos de ambiente
    ```sh
    cp apps/api/.env.example apps/api/.env
    cp apps/api/.env.example apps/api/.env.test
    ```
-4. Start local infrastructure
+4. Inicie a infraestrutura local
    ```sh
    pnpm docker:dev:up
    ```
-   This starts both `database` and `api` containers in development mode.
+   Isso inicia os containers `database` e `api` em modo de desenvolvimento.
 
-### Environment Keys Required
+5. Inicie o Frontend (opcional para testes de API)
+   ```sh
+   pnpm start:dev:web
+   ```
 
-Set these keys in `apps/api/.env`.
+### Variáveis de Ambiente Necessárias
 
-| Key | Required | Purpose | If left default / unchanged |
+Defina estas chaves em `apps/api/.env`.
+
+| Chave | Obrigatória | Propósito | Se deixada com valor padrão |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma. | No safe default for real usage. App fails to start or fails DB operations if invalid/missing. |
-| `OPENAI_API_KEY` | Yes | Auth key for bill extraction with the OpenAI provider. | No safe default. Extraction requests fail without a valid key. |
-| `NODE_ENV` | No | Runtime mode (`development`, `test`, `production`). | Defaults to `development`; enables dev-oriented behavior. |
-| `PORT` | No | API listen port. | Defaults to `3000`. |
-| `APP_VERSION` | No | Version emitted in structured logs for traceability. | Defaults to `dev`. |
-| `MAX_UPLOAD_MB` | No | Maximum accepted upload size in MB. | Defaults to `10`; larger files are rejected with 413. |
-| `UPLOAD_DIR` | No | Local disk path used by local storage adapter. | Defaults to `uploads`. |
-| `RETRY_LLM_IF_ERROR` | No | Enables retry attempts when LLM extraction fails. | Defaults to `true`. |
-| `RETRY_LLM_MAX_CHANCES` | No | Maximum number of LLM attempts when retry is enabled. | Defaults to `2`. |
-| `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | No | Sampling rate for successful HTTP request logs (`0..1`). | Defaults to `1` (log all successful requests). |
+| `DATABASE_URL` | Sim | String de conexão PostgreSQL usada pelo Prisma. | Sem padrão seguro. O app falha ao iniciar se inválida/ausente. |
+| `OPENAI_API_KEY` | Sim | Chave de autenticação para extração de faturas com OpenAI. | Sem padrão. As solicitações de extração falharão sem uma chave válida. |
+| `NODE_ENV` | Não | Modo de execução (`development`, `test`, `production`). | Padrão: `development`; habilita comportamentos de desenvolvimento. |
+| `PORT` | Não | Porta de escuta da API. | Padrão: `3000`. |
+| `MAX_UPLOAD_MB` | Não | Tamanho máximo aceito para upload em MB. | Padrão: `10`; arquivos maiores são rejeitados com 413. |
+| `RETRY_LLM_IF_ERROR` | Não | Habilita tentativas de reprocessamento quando a extração falha. | Padrão: `true`. |
+| `RETRY_LLM_MAX_CHANCES` | Não | Número máximo de tentativas de LLM. | Padrão: `2`. |
 
-For full API-level env reference:
-- [apps/api/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/apps/api/README.md)
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 <!-- USAGE -->
-## Usage
+## Uso
 
-From repository root:
+A partir da raiz do repositório:
 
-1. Start dev stack (API + database via Docker)
+1. Inicie a stack de dev (API + banco de dados via Docker)
    ```sh
    pnpm docker:dev:up
    ```
-2. Run tests and checks
+2. Inicie o Frontend
+   ```sh
+   pnpm start:dev:web
+   ```
+3. Execute testes e verificações
    ```sh
    pnpm test
    pnpm test:e2e
    pnpm test:e2e:db
    ```
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 <!-- LICENSE -->
-## License
+## Licença
 
-Distributed under the ISC license. See `package.json` for details.
+Distribuído sob a licença ISC. Veja `package.json` para detalhes.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 <!-- MARKDOWN LINKS & IMAGES -->
 [contributors-shield]: https://img.shields.io/github/contributors/henrqq/lumi-energy-bill-extractor.svg?style=for-the-badge
@@ -176,4 +180,3 @@ Distributed under the ISC license. See `package.json` for details.
 [issues-url]: https://github.com/henrqq/lumi-energy-bill-extractor/issues
 [license-shield]: https://img.shields.io/github/license/henrqq/lumi-energy-bill-extractor.svg?style=for-the-badge
 [license-url]: https://github.com/henrqq/lumi-energy-bill-extractor/blob/main/LICENSE
-[project-screenshot]: images/project-preview.png

@@ -1,104 +1,101 @@
 <a id="readme-top"></a>
 
-# Lumi Energy Bill Extractor API
+# API do Lumi Energy Bill Extractor
 
-Technical README for the API app in `apps/api`.
+[English version (README.en.md)](./README.en.md)
 
-Root overview (monorepo-level) is documented in:
-- [/home/henrqq/Code/lumi-energy-bill-extractor/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/README.md)
+README técnico para a aplicação de API em `apps/api`.
 
-## Table of Contents
+A visão geral da raiz (nível do monorepo) está documentada em:
+- [../../README.md](../../README.md)
 
-- [Service Scope](#service-scope)
-- [Technical Decisions](#technical-decisions)
-- [Runtime and Access](#runtime-and-access)
-- [API Docs (Swagger)](#api-docs-swagger)
-- [Environment Variables](#environment-variables)
-- [Database and Migrations](#database-and-migrations)
+## Sumário
+
+- [Escopo do Serviço](#escopo-do-serviço)
+- [Decisões Técnicas](#decisões-técnicas)
+- [Execução e Acesso](#execução-e-acesso)
+- [Documentação da API (Swagger)](#documentação-da-api-swagger)
+- [Variáveis de Ambiente](#variáveis-de-ambiente)
+- [Banco de Dados e Migrações](#banco-de-dados-e-migrações)
 - [Endpoints](#endpoints)
-- [Logging and Observability](#logging-and-observability)
-- [Error Model](#error-model)
-- [Local Commands](#local-commands)
-- [Testing and Quality Gates](#testing-and-quality-gates)
+- [Logging e Observabilidade](#logging-e-observabilidade)
+- [Modelo de Erro](#modelo-de-erro)
+- [Comandos Locais](#comandos-locais)
+- [Testes e Qualidade](#testes-e-qualidade)
 
-## Service Scope
+## Escopo do Serviço
 
-This API is responsible for:
-- receiving electricity bill PDFs
-- extracting normalized data with LLM
-- computing derived business metrics
-- persisting bill and LLM-attempt history
-- exposing paginated list and dashboard endpoints
+Esta API é responsável por:
+- receber PDFs de faturas de energia elétrica
+- extrair dados normalizados com LLM
+- calcular métricas de negócio derivadas
+- persistir histórico de faturas e tentativas de LLM
+- expor listagem paginada e endpoints de dashboard
 
-The API global prefix is `/api`.
+O prefixo global da API é `/api`.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## Technical Decisions
+## Decisões Técnicas
 
 - `Node.js + NestJS (Fastify)`:
-  - modular architecture with DI and testability
-  - Fastify adapter for lower overhead HTTP runtime
+  - arquitetura modular com DI e testabilidade
+  - adaptador Fastify para menor overhead no runtime HTTP
 - `Prisma + PostgreSQL`:
-  - schema-first migrations and type-safe queries
-  - relational consistency for bills and attempt history
+  - migrações baseadas em esquema e consultas tipadas
+  - consistência relacional para faturas e histórico de tentativas
 - `OpenAI Responses API`:
-  - schema-constrained extraction flow for structured JSON output
+  - fluxo de extração com restrição de esquema para saída JSON estruturada
 - `Pino / nestjs-pino`:
-  - structured logs with consistent machine-filterable fields
+  - logs estruturados com campos consistentes e filtráveis por máquina
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## Runtime and Access
+## Execução e Acesso
 
-- Default local port: `3000`
-- Base URL (local): `http://localhost:3000`
-- API base path: `http://localhost:3000/api`
-- Swagger docs (non-production only): `http://localhost:3000/docs`
+- Porta local padrão: `3000`
+- URL Base (local): `http://localhost:3000`
+- Caminho base da API: `http://localhost:3000/api`
+- Documentação Swagger (apenas não-produção): `http://localhost:3000/docs`
 
-Run modes:
-- Full dev stack (API + DB containers) from repo root: `pnpm docker:dev:up`
-- API process only from `apps/api`: `pnpm start:dev`
+Modos de execução:
+- Stack de dev completa (containers API + DB) na raiz do repo: `pnpm docker:dev:up`
+- Apenas processo da API em `apps/api`: `pnpm start:dev`
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## API Docs (Swagger)
+## Documentação da API (Swagger)
 
-- Development: `http://localhost:3000/docs`
-- Production endpoints docs: `https://<prod-api-domain>/docs` (placeholder for future deployment)
+- Desenvolvimento: `http://localhost:3000/docs`
+- Produção: `https://<prod-api-domain>/docs` (espaço reservado para implantação futura)
 
-Current behavior:
-- Swagger is enabled when `NODE_ENV` is not `production`.
-- In `production`, docs are currently disabled by default.
+Comportamento atual:
+- O Swagger é habilitado quando `NODE_ENV` não é `production`.
+- Em `production`, a documentação está desabilitada por padrão.
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-## Environment Variables
+## Variáveis de Ambiente
 
-Source of truth: [`src/core/config/env/env.schema.ts`](src/core/config/env/env.schema.ts).
+Fonte da verdade: [`src/core/config/env/env.schema.ts`](src/core/config/env/env.schema.ts).
 
-| Key | Required | Default | Purpose | Behavior if not changed |
+| Chave | Obrigatória | Padrão | Propósito | Comportamento se não alterada |
 | --- | --- | --- | --- | --- |
-| `NODE_ENV` | No | `development` | Runtime mode (`development`, `test`, `production`). | Runs in development mode by default. |
-| `APP_VERSION` | No | `dev` | Version field injected into logs. | Logs emit `version: "dev"`. |
-| `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | No | `1` | Sampling rate (`0..1`) for successful HTTP request logs. | All successful requests are logged. |
-| `PORT` | No | `3000` | API listen port. | API listens on `3000`. |
-| `MAX_UPLOAD_MB` | No | `10` | Multipart file size limit for uploads. | Uploads above 10MB return `413 FILE_TOO_LARGE`. |
-| `UPLOAD_DIR` | No | `uploads` | Local storage path for local disk adapter. | Files are saved under `uploads`. |
-| `DATABASE_URL` | Yes | none | Prisma/PostgreSQL connection string. | App cannot perform DB operations without a valid value. |
-| `RETRY_LLM_IF_ERROR` | No | `true` | Enables retry loop after LLM extraction failure. | Retry loop is enabled. |
-| `RETRY_LLM_MAX_CHANCES` | No | `2` | Max extraction attempts when retry is enabled. | Up to 2 attempts are executed. |
-| `OPENAI_API_KEY` | Yes | none | API key for OpenAI extraction adapter. | Extraction fails if missing/invalid. |
+| `NODE_ENV` | Não | `development` | Modo de execução (`development`, `test`, `production`). | Executa em modo development por padrão. |
+| `APP_VERSION` | Não | `dev` | Versão injetada nos logs. | Logs emitem `version: "dev"`. |
+| `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | Não | `1` | Taxa de amostragem (`0..1`) para logs de requisições HTTP bem-sucedidas. | Todas as requisições bem-sucedidas são logadas. |
+| `PORT` | Não | `3000` | Porta de escuta da API. | API escuta na `3000`. |
+| `MAX_UPLOAD_MB` | Não | `10` | Limite de tamanho de arquivo para uploads. | Uploads acima de 10MB retornam `413 FILE_TOO_LARGE`. |
+| `DATABASE_URL` | Sim | nenhum | String de conexão Prisma/PostgreSQL. | O app não pode realizar operações de BD sem um valor válido. |
+| `RETRY_LLM_IF_ERROR` | Não | `true` | Habilita loop de tentativa após falha na extração por LLM. | Loop de tentativa habilitado. |
+| `RETRY_LLM_MAX_CHANCES` | Não | `2` | Máximo de tentativas de extração. | Até 2 tentativas são executadas. |
+| `OPENAI_API_KEY` | Sim | nenhum | Chave de API para o adaptador de extração OpenAI. | Extração falha se ausente/inválida. |
 
-Notes:
-- Use `.env` for local runtime.
-- Use `.env.test` for DB-backed tests (`test:e2e:db`).
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## Banco de Dados e Migrações
 
-## Database and Migrations
-
-From `apps/api`:
+A partir de `apps/api`:
 
 ```bash
 pnpm prisma:generate
@@ -106,197 +103,57 @@ pnpm prisma:validate
 pnpm prisma:migrate:dev
 ```
 
-For CI/deploy:
+Para CI/deploy:
 
 ```bash
 pnpm prisma:migrate:deploy
 ```
 
-Local Docker stack currently starts API with `prisma:migrate:dev` before `start:dev`.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 ## Endpoints
 
-### System
+### Sistema
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Basic health status (`{ "status": "ok" }`). |
-| `GET` | `/api/health/llm` | LLM provider health check. |
+- `GET /api/health`: Status básico de saúde.
+- `GET /api/health/llm`: Check de saúde do provedor LLM.
 
-### Bills
+### Faturas (Bills)
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `POST` | `/api/bills` | Upload PDF (`multipart/form-data`, field name must be `file`). |
-| `GET` | `/api/bills` | Cursor-paginated bill listing with optional filters. |
-| `GET` | `/api/bills/:id/attempts` | List LLM attempts for a bill. |
-| `POST` | `/api/bills/:id/retry` | Force retry by bill id. Requires body `{ "confirm": true }`. |
-
-`GET /api/bills` query params:
-- `customerNumber`
-- `from` (YYYY-MM)
-- `to` (YYYY-MM)
-- `referenceMonth` (MMM/YYYY)
-- `limit`
-- `cursor`
-
-Behavioral notes:
-- Upload is idempotent by file SHA-256.
-- Duplicate + `SUCCESS` returns existing bill.
-- Duplicate + `FAILURE` triggers retry path.
-- Duplicate + `PENDING` returns validation error.
-- `GET /api/bills` with no query params and empty data returns `400 VALIDATION_ERROR` with upload guidance.
+- `POST /api/bills`: Upload de PDF (`multipart/form-data`, campo `file`).
+- `GET /api/bills`: Listagem paginada por cursor com filtros.
+- `GET /api/bills/:id/attempts`: Lista tentativas de LLM para uma fatura.
+- `POST /api/bills/:id/retry`: Força nova tentativa por ID.
 
 ### Dashboards
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/dashboards/energy` | Monthly energy aggregates. |
-| `GET` | `/api/dashboards/finance` | Monthly finance aggregates. |
+- `GET /api/dashboards/energy`: Agregados mensais de energia.
+- `GET /api/dashboards/finance`: Agregados mensais financeiros.
 
-Dashboard query params:
-- `customerNumber`
-- `from` (YYYY-MM)
-- `to` (YYYY-MM)
-- `referenceMonth` (MMM/YYYY)
-- `groupBy`
-- `limit`
-- `cursor`
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+## Comandos Locais
 
-## Logging and Observability
-
-### Log Format
-
-- Structured logs with `pino`.
-- Production: JSON lines (one event per line).
-- Development/test: `pino-pretty` single-line output for readability.
-
-### Core request fields
-
-HTTP request logs include:
-- `event`
-- `requestId`
-- `method`
-- `route`
-- `statusCode`
-- `durationMs`
-- `userId`
-- `accountId`
-- `ip`
-- `userAgent`
-- plus logger base fields: `service`, `env`, `version`, `time`, `level`
-
-### Event catalog
-
-Request-level:
-- `http.request`
-- `http.request.fail`
-
-Bills domain:
-- `bill.upload.start`
-- `bill.upload.persisted`
-- `bill.uploaded`
-- `bill.upload.fail`
-- `bill.duplicate_ignored`
-- `bill.processing.started`
-- `bill.processing.completed`
-- `bill.processing.failed`
-- `bill.retry_requested`
-- `bill.retry.fail`
-- `bills.list.start`
-- `bills.list.success`
-- `bills.attempts.success`
-- `bills.attempts.fail`
-- `bills.dashboard.energy.start`
-- `bills.dashboard.energy.success`
-- `bills.dashboard.finance.start`
-- `bills.dashboard.finance.success`
-
-LLM/metrics:
-- `llm.attempt.started`
-- `llm.attempt.completed`
-- `llm.attempt.fail`
-- `metrics.derived`
-
-### Failure shape
-
-For failures, logs normalize to:
-- `error.type`
-- `error.message`
-- `error.code` (domain-level when available)
-- `error.stack` (5xx/error logs)
-- optional DB metadata:
-  - `db.code` (Prisma error code, e.g. `P2021`)
-  - `db.pgCode` (Postgres code, e.g. `42P01`)
-  - `db.table`
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Error Model
-
-Common domain error codes:
-- `INVALID_FILE_TYPE`
-- `EMPTY_FILE`
-- `FILE_TOO_LARGE`
-- `LLM_INVALID_RESPONSE`
-- `LLM_PROVIDER_ERROR`
-- `VALIDATION_ERROR`
-
-HTTP exception handling:
-- Domain and validation errors return structured `{ code, message }` payloads.
-- Unknown errors return `500` with `INTERNAL_SERVER_ERROR` response body.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Local Commands
-
-Run from `apps/api` unless stated otherwise.
+Executados em `apps/api`.
 
 ```bash
-pnpm start:dev            # run API in watch mode for local development
-pnpm build                # compile TypeScript to dist/
-pnpm start:prod           # run compiled app from dist/main
-pnpm prisma:generate      # regenerate Prisma client from schema
-pnpm prisma:validate      # validate prisma schema syntax/config
-pnpm prisma:migrate:dev   # create/apply dev migrations to local DB
-pnpm prisma:migrate:deploy # apply existing migrations (CI/prod style)
-pnpm prisma:studio        # open Prisma Studio DB browser
-pnpm biome:check          # run lint/format checks without writing fixes
-pnpm biome:fix            # auto-fix lint/format issues where possible
-pnpm typecheck            # TypeScript check (no emit)
-pnpm typecheck:ci         # CI-safe TypeScript check (no incremental cache)
-pnpm test                 # run unit test suite
-pnpm test:e2e             # run HTTP e2e tests (mocked DB/services where configured)
-pnpm test:e2e:db          # run DB-backed e2e tests with test migrations
+pnpm start:dev            # API em modo watch
+pnpm build                # compila TypeScript para dist/
+pnpm test                 # unitários
+pnpm test:e2e             # e2e com mocks
+pnpm test:e2e:db          # e2e com banco de teste real
 ```
 
-From repo root:
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
-```bash
-pnpm docker:dev:up        # start local docker stack (api + database)
-pnpm docker:dev:down      # stop and remove local docker stack
-pnpm docker:dev:build     # rebuild docker images for local stack
-pnpm docker:dev:logs      # tail docker logs for local stack services
-```
+## Testes e Qualidade
 
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Testing and Quality Gates
-
-Recommended sequence:
-1. ensure database is available (local Docker stack is easiest)
+Sequência recomendada:
+1. Garanta que o banco esteja disponível
 2. `pnpm test`
 3. `pnpm test:e2e`
 4. `pnpm test:e2e:db`
 5. `pnpm typecheck`
 6. `pnpm biome:check`
 
-Testing constraints:
-- test runtime blocks external network calls (only localhost)
-- LLM calls should be mocked/faked in tests
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
