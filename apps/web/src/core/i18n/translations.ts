@@ -85,6 +85,8 @@ export const translations = {
 			invalidFileType: 'Arquivo inválido. Envie um PDF válido.',
 			emptyFile: 'O arquivo enviado está vazio.',
 			fileTooLarge: 'Arquivo acima do limite permitido.',
+			apiWakingUp:
+				'A API está iniciando e pode levar até 1 minuto na primeira requisição. Aguarde e tente novamente.',
 			llmInvalidResponse:
 				'Não foi possível processar esta fatura no momento. Tente novamente.',
 			llmProviderError:
@@ -178,6 +180,8 @@ export const translations = {
 			invalidFileType: 'Invalid file. Please upload a valid PDF.',
 			emptyFile: 'Uploaded file is empty.',
 			fileTooLarge: 'File exceeds size limit.',
+			apiWakingUp:
+				'The API is waking up and may take up to 1 minute on the first request. Please wait and try again.',
 			llmInvalidResponse: 'Could not process this bill now. Try again.',
 			llmProviderError: 'Extraction service temporarily unavailable. Try again.',
 			validationError: 'Invalid request data.',

@@ -11,7 +11,8 @@ type DashboardSectionProps = {
 
 export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 	const { t, formatCurrency, formatKwh } = useI18n();
-	const { summary, loading, error, hasData, refresh } = useDashboardSummary();
+	const { summary, loading, warmingUp, error, hasData, refresh } =
+		useDashboardSummary();
 
 	return (
 		<section className="space-y-7">
@@ -41,6 +42,12 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 						</div>
 					))}
 				</div>
+			) : null}
+			{loading && warmingUp ? (
+				<StateMessage
+					title={t.states.loading}
+					description={t.errors.apiWakingUp}
+				/>
 			) : null}
 			{error ? (
 				<StateMessage tone="error" title={t.states.error} description={error} />

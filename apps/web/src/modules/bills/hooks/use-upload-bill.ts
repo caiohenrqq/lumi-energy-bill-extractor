@@ -1,5 +1,5 @@
 import { apiService } from '@core/api/api-service';
-import { ApiRequestError } from '@core/api/http-client';
+import { ApiRequestError, REQUEST_TIMEOUT_CODE } from '@core/api/http-client';
 import { useI18n } from '@core/i18n/hook';
 import { useState } from 'react';
 
@@ -34,6 +34,8 @@ export const useUploadBill = () => {
 					return t.errors.validationError;
 				case 'INTERNAL_SERVER_ERROR':
 					return t.errors.internalServerError;
+				case REQUEST_TIMEOUT_CODE:
+					return t.errors.apiWakingUp;
 				default:
 					return caughtError.message || t.errors.unknown;
 			}

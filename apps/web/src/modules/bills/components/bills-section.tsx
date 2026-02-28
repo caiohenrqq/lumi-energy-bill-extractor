@@ -19,7 +19,16 @@ export const BillsSection = ({
 	onClearHighlightedBill,
 }: BillsSectionProps) => {
 	const { t, formatDate } = useI18n();
-	const { items, loading, error, hasMore, loadingMore, loadMore, refresh } =
+	const {
+		items,
+		loading,
+		warmingUp,
+		error,
+		hasMore,
+		loadingMore,
+		loadMore,
+		refresh,
+	} =
 		useBills();
 	const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
 
@@ -83,6 +92,12 @@ export const BillsSection = ({
 						</table>
 					</div>
 				</div>
+			) : null}
+			{loading && warmingUp ? (
+				<StateMessage
+					title={t.states.loading}
+					description={t.errors.apiWakingUp}
+				/>
 			) : null}
 			{error ? (
 				<StateMessage tone="error" title={t.states.error} description={error} />

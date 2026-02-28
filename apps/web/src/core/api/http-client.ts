@@ -3,6 +3,7 @@ import axios from 'axios';
 const API_BASE_URL = (
 	import.meta.env.VITE_API_BASE_URL?.trim() || '/api'
 ).replace(/\/+$/, '');
+export const REQUEST_TIMEOUT_CODE = 'REQUEST_TIMEOUT';
 
 const getDefaultRequestErrorMessage = () => {
 	const lang = document.documentElement.lang || window.navigator.language;
@@ -48,7 +49,9 @@ httpClient.interceptors.response.use(
 		const isTimeout = error.code === 'ECONNABORTED';
 		const responseData = error.response?.data;
 		const code =
-			typeof responseData?.code === 'string'
+			isTimeout
+				? REQUEST_TIMEOUT_CODE
+				: typeof responseData?.code === 'string'
 				? responseData.code
 				: typeof responseData?.error?.code === 'string'
 					? responseData.error.code

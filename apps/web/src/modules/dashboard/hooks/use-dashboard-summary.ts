@@ -1,4 +1,6 @@
 import { apiService } from '@core/api/api-service';
+import { isTimeoutError, retryOnTimeout } from '@core/api/timeout-retry';
+import { useI18n } from '@core/i18n/hook';
 import { useCallback, useEffect, useState } from 'react';
 
 export type DashboardSummary = {
@@ -16,19 +18,30 @@ const emptySummary: DashboardSummary = {
 };
 
 export const useDashboardSummary = () => {
+	const { t } = useI18n();
 	const [summary, setSummary] = useState<DashboardSummary>(emptySummary);
 	const [loading, setLoading] = useState(true);
+	const [warmingUp, setWarmingUp] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [hasData, setHasData] = useState(false);
 
 	const fetchSummary = useCallback(async () => {
 		setLoading(true);
+		setWarmingUp(false);
 		setError(null);
 		try {
-			const [energy, finance] = await Promise.all([
-				apiService.getEnergyDashboard({ limit: 100 }),
-				apiService.getFinanceDashboard({ limit: 100 }),
-			]);
+			const [energy, finance] = await retryOnTimeout(
+				() =>
+					Promise.all([
+						apiService.getEnergyDashboard({ limit: 100 }),
+						apiService.getFinanceDashboard({ limit: 100 }),
+					]),
+				{
+					retries: 2,
+					delayMs: 12000,
+					onRetry: () => setWarmingUp(true),
+				},
+			);
 
 			setSummary({
 				totalEnergyConsumption: energy.items.reduce(
@@ -51,15 +64,20 @@ export const useDashboardSummary = () => {
 
 			setHasData(energy.items.length > 0 || finance.items.length > 0);
 		} catch (caughtError) {
-			setError(caughtError instanceof Error ? caughtError.message : '');
+			if (isTimeoutError(caughtError)) {
+				setError(t.errors.apiWakingUp);
+			} else {
+				setError(caughtError instanceof Error ? caughtError.message : '');
+			}
 		} finally {
 			setLoading(false);
+			setWarmingUp(false);
 		}
-	}, []);
+	}, [t.errors.apiWakingUp]);
 
 	useEffect(() => {
 		void fetchSummary();
 	}, [fetchSummary]);
 
-	return { summary, loading, error, hasData, refresh: fetchSummary };
+	return { summary, loading, warmingUp, error, hasData, refresh: fetchSummary };
 };
