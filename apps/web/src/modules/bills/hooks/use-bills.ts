@@ -3,10 +3,12 @@ import { isTimeoutError, retryOnTimeout } from '@core/api/timeout-retry';
 import { BillListItem } from '@core/types/api-contract';
 import { useI18n } from '@core/i18n/hook';
 import { useCallback, useEffect, useState } from 'react';
+import type { BillsFilters } from '../types/bills-filters';
+import { buildBillsQueryFilters } from '../utils/build-bills-query-filters';
 
 const listLimit = 10;
 
-export const useBills = () => {
+export const useBills = (filters: BillsFilters) => {
 	const { t } = useI18n();
 	const [items, setItems] = useState<BillListItem[]>([]);
 	const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -16,12 +18,13 @@ export const useBills = () => {
 	const [error, setError] = useState<string | null>(null);
 
 	const loadInitial = useCallback(async () => {
+		const queryFilters = buildBillsQueryFilters(filters);
 		setLoading(true);
 		setWarmingUp(false);
 		setError(null);
 		try {
 			const response = await retryOnTimeout(
-				() => apiService.listBills({ limit: listLimit }),
+				() => apiService.listBills({ ...queryFilters, limit: listLimit }),
 				{
 					retries: 2,
 					delayMs: 12000,
@@ -40,14 +43,16 @@ export const useBills = () => {
 			setLoading(false);
 			setWarmingUp(false);
 		}
-	}, [t.errors.apiWakingUp]);
+	}, [filters, t.errors.apiWakingUp]);
 
 	const loadMore = useCallback(async () => {
 		if (!nextCursor || loadingMore) return;
+		const queryFilters = buildBillsQueryFilters(filters);
 		setLoadingMore(true);
 		setError(null);
 		try {
 			const response = await apiService.listBills({
+				...queryFilters,
 				limit: listLimit,
 				cursor: nextCursor,
 			});
@@ -58,7 +63,7 @@ export const useBills = () => {
 		} finally {
 			setLoadingMore(false);
 		}
-	}, [loadingMore, nextCursor]);
+	}, [filters, loadingMore, nextCursor]);
 
 	useEffect(() => {
 		void loadInitial();

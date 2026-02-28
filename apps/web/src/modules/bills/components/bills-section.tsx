@@ -6,7 +6,9 @@ import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { StateMessage } from '@shared/components/state-message';
 import { useEffect, useMemo, useState } from 'react';
 import { useBills } from '../hooks/use-bills';
+import { defaultBillsFilters, type BillsFilters } from '../types/bills-filters';
 import { BillDetailsPanel } from './bill-details-panel';
+import { BillsFilters as BillsFiltersPanel } from './bills-filters';
 import { BillStatusBadge } from './bill-status-badge';
 
 type BillsSectionProps = {
@@ -19,6 +21,12 @@ export const BillsSection = ({
 	onClearHighlightedBill,
 }: BillsSectionProps) => {
 	const { t, formatDate } = useI18n();
+	const [draftFilters, setDraftFilters] = useState<BillsFilters>(
+		defaultBillsFilters,
+	);
+	const [appliedFilters, setAppliedFilters] = useState<BillsFilters>(
+		defaultBillsFilters,
+	);
 	const {
 		items,
 		loading,
@@ -28,9 +36,19 @@ export const BillsSection = ({
 		loadingMore,
 		loadMore,
 		refresh,
-	} =
-		useBills();
+	} = useBills(appliedFilters);
 	const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
+
+	const applyFilters = () => {
+		setAppliedFilters(draftFilters);
+		setSelectedBillId(null);
+	};
+
+	const clearFilters = () => {
+		setDraftFilters(defaultBillsFilters);
+		setAppliedFilters(defaultBillsFilters);
+		setSelectedBillId(null);
+	};
 
 	useEffect(() => {
 		if (!highlightedBillId) return;
@@ -51,6 +69,13 @@ export const BillsSection = ({
 				</div>
 				<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
 			</div>
+			<BillsFiltersPanel
+				filters={draftFilters}
+				onChange={setDraftFilters}
+				onApply={applyFilters}
+				onClear={clearFilters}
+				loading={loading || loadingMore}
+			/>
 
 			{loading ? (
 				<div className="surface-panel min-w-0 overflow-hidden rounded-2xl">

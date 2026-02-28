@@ -1,8 +1,14 @@
 import { useI18n } from '@core/i18n/hook';
+import { BillsFilters } from '@modules/bills/components/bills-filters';
+import {
+	defaultBillsFilters,
+	type BillsFilters as BillsFiltersModel,
+} from '@modules/bills/types/bills-filters';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { SimpleCard } from '@shared/components/simple-card';
 import { StateMessage } from '@shared/components/state-message';
+import { useState } from 'react';
 import { useDashboardSummary } from '../hooks/use-dashboard-summary';
 
 type DashboardSectionProps = {
@@ -11,8 +17,23 @@ type DashboardSectionProps = {
 
 export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 	const { t, formatCurrency, formatKwh } = useI18n();
+	const [draftFilters, setDraftFilters] = useState<BillsFiltersModel>(
+		defaultBillsFilters,
+	);
+	const [appliedFilters, setAppliedFilters] = useState<BillsFiltersModel>(
+		defaultBillsFilters,
+	);
 	const { summary, loading, warmingUp, error, hasData, refresh } =
-		useDashboardSummary();
+		useDashboardSummary(appliedFilters);
+
+	const applyFilters = () => {
+		setAppliedFilters(draftFilters);
+	};
+
+	const clearFilters = () => {
+		setDraftFilters(defaultBillsFilters);
+		setAppliedFilters(defaultBillsFilters);
+	};
 
 	return (
 		<section className="space-y-7">
@@ -28,6 +49,14 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 					<PrimaryButton label={t.actions.goToBills} onClick={onGoToBills} />
 				</div>
 			</div>
+
+			<BillsFilters
+				filters={draftFilters}
+				onChange={setDraftFilters}
+				onApply={applyFilters}
+				onClear={clearFilters}
+				loading={loading}
+			/>
 
 			{loading ? (
 				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

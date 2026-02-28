@@ -2,6 +2,8 @@ import { apiService } from '@core/api/api-service';
 import { isTimeoutError, retryOnTimeout } from '@core/api/timeout-retry';
 import { useI18n } from '@core/i18n/hook';
 import { useCallback, useEffect, useState } from 'react';
+import type { BillsFilters } from '@modules/bills/types/bills-filters';
+import { buildBillsQueryFilters } from '@modules/bills/utils/build-bills-query-filters';
 
 export type DashboardSummary = {
 	totalEnergyConsumption: number;
@@ -17,7 +19,7 @@ const emptySummary: DashboardSummary = {
 	totalSavings: 0,
 };
 
-export const useDashboardSummary = () => {
+export const useDashboardSummary = (filters: BillsFilters) => {
 	const { t } = useI18n();
 	const [summary, setSummary] = useState<DashboardSummary>(emptySummary);
 	const [loading, setLoading] = useState(true);
@@ -26,6 +28,7 @@ export const useDashboardSummary = () => {
 	const [hasData, setHasData] = useState(false);
 
 	const fetchSummary = useCallback(async () => {
+		const queryFilters = buildBillsQueryFilters(filters);
 		setLoading(true);
 		setWarmingUp(false);
 		setError(null);
@@ -33,8 +36,8 @@ export const useDashboardSummary = () => {
 			const [energy, finance] = await retryOnTimeout(
 				() =>
 					Promise.all([
-						apiService.getEnergyDashboard({ limit: 100 }),
-						apiService.getFinanceDashboard({ limit: 100 }),
+						apiService.getEnergyDashboard({ ...queryFilters, limit: 100 }),
+						apiService.getFinanceDashboard({ ...queryFilters, limit: 100 }),
 					]),
 				{
 					retries: 2,
@@ -73,7 +76,7 @@ export const useDashboardSummary = () => {
 			setLoading(false);
 			setWarmingUp(false);
 		}
-	}, [t.errors.apiWakingUp]);
+	}, [filters, t.errors.apiWakingUp]);
 
 	useEffect(() => {
 		void fetchSummary();
