@@ -20,6 +20,7 @@
       </ul>
     </li>
     <li><a href="#live-website">Live Website</a></li>
+    <li><a href="#api-docs-swagger">API Docs (Swagger)</a></li>
     <li>
       <a href="#getting-started">Getting Started</a>
       <ul>
@@ -75,6 +76,15 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
 ## Live Website
 
 - `TBD` (add production/staging URL here when available)
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## API Docs (Swagger)
+
+- Development: `http://localhost:3000/docs`
+- Production: `https://<prod-api-domain>/docs` (placeholder for future deployment)
+
+Swagger is enabled only outside production in current code. If production docs are exposed later, use the production URL above.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
