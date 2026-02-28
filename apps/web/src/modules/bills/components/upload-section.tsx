@@ -1,5 +1,6 @@
 import { useI18n } from '@core/i18n/hook';
-import { FileText, UploadCloud } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { FileText, Trash2, UploadCloud, UploadIcon } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { StateMessage } from '@shared/components/state-message';
 import { ChangeEvent, useEffect, useState } from 'react';
@@ -62,13 +63,21 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 	};
 
 	return (
-		<section className="space-y-8">
+		<motion.section
+			initial={{ opacity: 0, y: 10 }}
+			animate={{ opacity: 1, y: 0 }}
+			className="space-y-8"
+		>
 			<div className="space-y-1">
 				<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.upload.title}</h2>
 				<p className="text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
 			</div>
 
-			<div className="surface-panel rounded-2xl p-6 sm:p-7">
+			<motion.div
+				initial={{ opacity: 0, y: 8 }}
+				animate={{ opacity: 1, y: 0 }}
+				className="surface-panel rounded-2xl p-6 sm:p-7"
+			>
 				<input
 					id="pdf-input"
 					type="file"
@@ -76,8 +85,9 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 					onChange={handleFileChange}
 					className="sr-only"
 				/>
-				<label
+				<motion.label
 					htmlFor="pdf-input"
+					whileHover={{ y: -2, scale: 1.005 }}
 					className="group block cursor-pointer rounded-2xl border-2 border-dashed border-[var(--surface-border)] bg-white/80 p-6 text-center transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)]/40 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brand)]"
 				>
 					<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)] transition-colors group-hover:bg-white">
@@ -87,10 +97,16 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 						{t.upload.inputLabel}
 					</p>
 					<p className="mt-1 text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
-				</label>
+				</motion.label>
 
-				{selectedFile ? (
-					<div className="mt-5 rounded-xl border border-[var(--surface-border)] bg-white p-5 text-sm text-[var(--text-main)]">
+				<AnimatePresence>
+					{selectedFile ? (
+						<motion.div
+							initial={{ opacity: 0, y: -6 }}
+							animate={{ opacity: 1, y: 0 }}
+							exit={{ opacity: 0, y: -6 }}
+							className="mt-5 rounded-xl border border-[var(--surface-border)] bg-white p-5 text-sm text-[var(--text-main)]"
+						>
 						<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
 							<div className="min-w-0 flex items-center gap-2.5">
 								<span className="rounded-lg bg-[var(--brand-soft)] p-1.5 text-[var(--brand)]">
@@ -105,20 +121,23 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 								<button
 									type="button"
 									onClick={clearFile}
-									className="rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+									className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 								>
+									<Trash2 size={12} aria-hidden="true" />
 									{t.actions.remove}
 								</button>
 								<PrimaryButton
 									label={uploading ? t.upload.uploading : t.upload.submit}
+									icon={<UploadIcon size={14} />}
 									onClick={() => void handleSubmit()}
 									disabled={uploading}
 								/>
 							</div>
 						</div>
-					</div>
-				) : null}
-			</div>
+						</motion.div>
+					) : null}
+				</AnimatePresence>
+			</motion.div>
 
 			{validationError ? (
 				<StateMessage tone="error" title={t.states.error} description={validationError} />
@@ -127,8 +146,14 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 				<StateMessage tone="error" title={t.states.error} description={error} />
 			) : null}
 
-			{previewUrl ? (
-				<div className="surface-panel rounded-2xl p-4">
+			<AnimatePresence>
+				{previewUrl ? (
+					<motion.div
+						initial={{ opacity: 0, y: 10 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: 8 }}
+						className="surface-panel rounded-2xl p-4"
+					>
 					<h3 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
 						{t.upload.previewTitle}
 					</h3>
@@ -139,9 +164,9 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 							className="h-full w-full"
 						/>
 					</div>
-				</div>
-			) : null}
-
-		</section>
+					</motion.div>
+				) : null}
+			</AnimatePresence>
+		</motion.section>
 	);
 };

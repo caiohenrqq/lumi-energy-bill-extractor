@@ -1,5 +1,7 @@
 import { useI18n } from '@core/i18n/hook';
 import { BillListItem } from '@core/types/api-contract';
+import { motion } from 'framer-motion';
+import { X } from 'lucide-react';
 import { BillStatusBadge } from './bill-status-badge';
 
 type BillDetailsPanelProps = {
@@ -11,7 +13,12 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 	const { t, formatCurrency, formatDate, formatKwh } = useI18n();
 
 	return (
-		<aside className="surface-panel w-full rounded-2xl p-5 lg:w-[380px]">
+		<motion.aside
+			initial={{ opacity: 0, x: 14 }}
+			animate={{ opacity: 1, x: 0 }}
+			exit={{ opacity: 0, x: 10 }}
+			className="surface-panel w-full rounded-2xl p-5 lg:w-[380px]"
+		>
 			<div className="mb-4 flex items-start justify-between gap-3">
 				<div>
 					<h3 className="text-lg font-semibold text-[var(--text-main)]">{t.details.title}</h3>
@@ -20,8 +27,9 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 				<button
 					type="button"
 					onClick={onClose}
-					className="rounded-xl px-2.5 py-1.5 text-sm font-medium text-[var(--text-muted)] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+					className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-medium text-[var(--text-muted)] hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 				>
+					<X size={14} aria-hidden="true" />
 					{t.actions.close}
 				</button>
 			</div>
@@ -90,6 +98,6 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 					</div>
 				</dl>
 			</div>
-		</aside>
+		</motion.aside>
 	);
 };

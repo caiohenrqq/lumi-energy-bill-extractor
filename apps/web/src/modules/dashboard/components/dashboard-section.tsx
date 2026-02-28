@@ -1,9 +1,14 @@
 import { useI18n } from '@core/i18n/hook';
-import { BillsFilters } from '@modules/bills/components/bills-filters';
+import {
+	BillsFilters,
+	FiltersToggleButton,
+} from '@modules/bills/components/bills-filters';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
 	defaultBillsFilters,
 	type BillsFilters as BillsFiltersModel,
 } from '@modules/bills/types/bills-filters';
+import { ArrowRight, RefreshCcw } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { SimpleCard } from '@shared/components/simple-card';
@@ -23,6 +28,7 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 	const [appliedFilters, setAppliedFilters] = useState<BillsFiltersModel>(
 		defaultBillsFilters,
 	);
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const { summary, loading, warmingUp, error, hasData, refresh } =
 		useDashboardSummary(appliedFilters);
 
@@ -35,8 +41,20 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 		setAppliedFilters(defaultBillsFilters);
 	};
 
+	const cardsContainer = {
+		hidden: { opacity: 0 },
+		visible: {
+			opacity: 1,
+			transition: { staggerChildren: 0.07, delayChildren: 0.05 },
+		},
+	};
+
 	return (
-		<section className="space-y-7">
+		<motion.section
+			initial={{ opacity: 0, y: 10 }}
+			animate={{ opacity: 1, y: 0 }}
+			className="space-y-7"
+		>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
 					<h2 className="text-2xl font-semibold text-[var(--text-main)]">
@@ -45,18 +63,50 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 					<p className="text-sm text-[var(--text-muted)]">{t.dashboard.subtitle}</p>
 				</div>
 				<div className="flex gap-2.5">
-					<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
-					<PrimaryButton label={t.actions.goToBills} onClick={onGoToBills} />
+					<FiltersToggleButton
+						open={filtersOpen}
+						onToggle={() => setFiltersOpen((previous) => !previous)}
+					/>
+					<PrimaryButton
+						label={t.actions.refresh}
+						icon={<RefreshCcw size={15} />}
+						onClick={() => void refresh()}
+					/>
+					<PrimaryButton
+						label={t.actions.goToBills}
+						icon={<ArrowRight size={15} />}
+						onClick={onGoToBills}
+					/>
 				</div>
 			</div>
 
-			<BillsFilters
-				filters={draftFilters}
-				onChange={setDraftFilters}
-				onApply={applyFilters}
-				onClear={clearFilters}
-				loading={loading}
-			/>
+			<AnimatePresence initial={false}>
+				{filtersOpen ? (
+					<motion.div
+						key="dashboard-filters"
+						initial={{ height: 0, opacity: 0 }}
+						animate={{ height: 'auto', opacity: 1 }}
+						exit={{ height: 0, opacity: 0 }}
+						transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+						className="overflow-hidden"
+					>
+						<motion.div
+							initial={{ y: -10 }}
+							animate={{ y: 0 }}
+							exit={{ y: -6 }}
+							transition={{ duration: 0.2 }}
+						>
+							<BillsFilters
+								filters={draftFilters}
+								onChange={setDraftFilters}
+								onApply={applyFilters}
+								onClear={clearFilters}
+								loading={loading}
+							/>
+						</motion.div>
+					</motion.div>
+				) : null}
+			</AnimatePresence>
 
 			{loading ? (
 				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -89,7 +139,12 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 			) : null}
 
 			{!loading && !error && hasData ? (
-				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+				<motion.div
+					variants={cardsContainer}
+					initial="hidden"
+					animate="visible"
+					className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+				>
 					<SimpleCard
 						title={t.dashboard.cards.totalEnergy}
 						value={formatKwh(summary.totalEnergyConsumption)}
@@ -106,8 +161,8 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 						title={t.dashboard.cards.totalSavings}
 						value={formatCurrency(summary.totalSavings)}
 					/>
-				</div>
+				</motion.div>
 			) : null}
-		</section>
+		</motion.section>
 	);
 };

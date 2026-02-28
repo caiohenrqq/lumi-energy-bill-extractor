@@ -1,6 +1,7 @@
 import { useI18n } from '@core/i18n/hook';
 import { BillListItem } from '@core/types/api-contract';
-import { Eye } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown, Eye, RefreshCcw } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { StateMessage } from '@shared/components/state-message';
@@ -8,7 +9,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useBills } from '../hooks/use-bills';
 import { defaultBillsFilters, type BillsFilters } from '../types/bills-filters';
 import { BillDetailsPanel } from './bill-details-panel';
-import { BillsFilters as BillsFiltersPanel } from './bills-filters';
+import {
+	BillsFilters as BillsFiltersPanel,
+	FiltersToggleButton,
+} from './bills-filters';
 import { BillStatusBadge } from './bill-status-badge';
 
 type BillsSectionProps = {
@@ -27,6 +31,7 @@ export const BillsSection = ({
 	const [appliedFilters, setAppliedFilters] = useState<BillsFilters>(
 		defaultBillsFilters,
 	);
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const {
 		items,
 		loading,
@@ -60,22 +65,65 @@ export const BillsSection = ({
 		return items.find((item) => item.id === selectedBillId) ?? null;
 	}, [items, selectedBillId]);
 
+	const rowVariants = {
+		hidden: { opacity: 0, y: 6 },
+		visible: (index: number) => ({
+			opacity: 1,
+			y: 0,
+			transition: { delay: Math.min(index * 0.03, 0.24) },
+		}),
+	};
+
 	return (
-		<section className="space-y-7">
+		<motion.section
+			initial={{ opacity: 0, y: 10 }}
+			animate={{ opacity: 1, y: 0 }}
+			className="space-y-7"
+		>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
 					<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.bills.title}</h2>
 					<p className="text-sm text-[var(--text-muted)]">{t.bills.subtitle}</p>
 				</div>
-				<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
+				<div className="flex flex-wrap gap-2.5">
+					<FiltersToggleButton
+						open={filtersOpen}
+						onToggle={() => setFiltersOpen((previous) => !previous)}
+					/>
+					<PrimaryButton
+						label={t.actions.refresh}
+						icon={<RefreshCcw size={15} />}
+						onClick={() => void refresh()}
+					/>
+				</div>
 			</div>
-			<BillsFiltersPanel
-				filters={draftFilters}
-				onChange={setDraftFilters}
-				onApply={applyFilters}
-				onClear={clearFilters}
-				loading={loading || loadingMore}
-			/>
+			<AnimatePresence initial={false}>
+				{filtersOpen ? (
+					<motion.div
+						key="bills-filters"
+						initial={{ height: 0, opacity: 0 }}
+						animate={{ height: 'auto', opacity: 1 }}
+						exit={{ height: 0, opacity: 0 }}
+						transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+						className="overflow-hidden"
+					>
+						<motion.div
+							initial={{ y: -10 }}
+							animate={{ y: 0 }}
+							exit={{ y: -6 }}
+							transition={{ duration: 0.2 }}
+						>
+							<BillsFiltersPanel
+								filters={draftFilters}
+								onChange={setDraftFilters}
+								onApply={applyFilters}
+								onClear={clearFilters}
+								loading={loading || loadingMore}
+							/>
+						</motion.div>
+					</motion.div>
+				) : null}
+			</AnimatePresence>
 
 			{loading ? (
 				<div className="surface-panel min-w-0 overflow-hidden rounded-2xl">
@@ -133,7 +181,11 @@ export const BillsSection = ({
 
 			{!loading && !error && items.length > 0 ? (
 				<div className="flex flex-col gap-5 lg:flex-row">
-					<div className="surface-panel min-w-0 flex-1 overflow-hidden rounded-2xl">
+					<motion.div
+						initial={{ opacity: 0, y: 8 }}
+						animate={{ opacity: 1, y: 0 }}
+						className="surface-panel min-w-0 flex-1 overflow-hidden rounded-2xl"
+					>
 						<div className="overflow-x-auto">
 							<table className="min-w-full divide-y divide-[var(--surface-border)]">
 								<thead>
@@ -146,9 +198,13 @@ export const BillsSection = ({
 									</tr>
 								</thead>
 								<tbody className="divide-y divide-[var(--surface-border)]/70">
-									{items.map((bill) => (
-										<tr
+									{items.map((bill, index) => (
+										<motion.tr
 											key={bill.id}
+											custom={index}
+											variants={rowVariants}
+											initial="hidden"
+											animate="visible"
 											className={`transition-colors hover:bg-white ${
 												bill.id === highlightedBillId
 													? 'bg-[var(--brand-soft)]'
@@ -178,7 +234,7 @@ export const BillsSection = ({
 													<Eye size={16} aria-hidden="true" />
 												</button>
 											</td>
-										</tr>
+										</motion.tr>
 									))}
 								</tbody>
 							</table>
@@ -188,21 +244,24 @@ export const BillsSection = ({
 							<div className="border-t border-[var(--surface-border)] p-4">
 								<PrimaryButton
 									label={loadingMore ? t.states.loading : t.actions.loadMore}
+									icon={<ChevronDown size={15} />}
 									disabled={loadingMore}
 									onClick={() => void loadMore()}
 								/>
 							</div>
 						) : null}
-					</div>
+					</motion.div>
 
-					{selectedBill ? (
-						<BillDetailsPanel
-							bill={selectedBill}
-							onClose={() => setSelectedBillId(null)}
-						/>
-					) : null}
+					<AnimatePresence>
+						{selectedBill ? (
+							<BillDetailsPanel
+								bill={selectedBill}
+								onClose={() => setSelectedBillId(null)}
+							/>
+						) : null}
+					</AnimatePresence>
 				</div>
 			) : null}
-		</section>
+		</motion.section>
 	);
 };

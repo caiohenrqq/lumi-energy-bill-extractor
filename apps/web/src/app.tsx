@@ -5,6 +5,8 @@ import { BillsSection } from '@modules/bills/components/bills-section';
 import { UploadSection } from '@modules/bills/components/upload-section';
 import { DashboardSection } from '@modules/dashboard/components/dashboard-section';
 import { AppShell } from '@shared/components/app-shell';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export type AppTab = 'dashboard' | 'bills' | 'upload';
@@ -42,41 +44,64 @@ const AppContent = () => {
 			onLocaleChange={setLocale as (locale: Locale) => void}
 			onTabChange={setActiveTab}
 		>
-			{successMessage ? (
-				<div className="mb-7 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3 text-sm text-emerald-900 shadow-sm">
-					<div className="flex items-center justify-between gap-3">
-						<span>{successMessage}</span>
-						<button
-							type="button"
-							onClick={() => setSuccessMessage(null)}
-							className="rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
-						>
-							{t.actions.dismiss}
-						</button>
-					</div>
-				</div>
-			) : null}
+			<AnimatePresence>
+				{successMessage ? (
+					<motion.div
+						key={successMessage}
+						initial={{ opacity: 0, y: -8, scale: 0.98 }}
+						animate={{ opacity: 1, y: 0, scale: 1 }}
+						exit={{ opacity: 0, y: -6 }}
+						className="mb-7 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3 text-sm text-emerald-900 shadow-sm"
+					>
+						<div className="flex items-center justify-between gap-3">
+							<span>{successMessage}</span>
+							<button
+								type="button"
+								onClick={() => setSuccessMessage(null)}
+								className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+							>
+								<X size={12} aria-hidden="true" />
+								{t.actions.dismiss}
+							</button>
+						</div>
+					</motion.div>
+				) : null}
+			</AnimatePresence>
 
-			{activeTab === 'dashboard' ? (
-				<DashboardSection onGoToBills={() => setActiveTab('bills')} />
-			) : null}
-			{activeTab === 'bills' ? (
-				<BillsSection
-					highlightedBillId={highlightedBillId}
-					onClearHighlightedBill={() => setHighlightedBillId(null)}
-				/>
-			) : null}
-			{activeTab === 'upload' ? (
-				<UploadSection onUploadSuccess={handleUploadSuccess} />
-			) : null}
+			<AnimatePresence mode="wait">
+				<motion.div
+					key={activeTab}
+					initial={{ opacity: 0, y: 12 }}
+					animate={{ opacity: 1, y: 0 }}
+					exit={{ opacity: 0, y: -8 }}
+				>
+					{activeTab === 'dashboard' ? (
+						<DashboardSection onGoToBills={() => setActiveTab('bills')} />
+					) : null}
+					{activeTab === 'bills' ? (
+						<BillsSection
+							highlightedBillId={highlightedBillId}
+							onClearHighlightedBill={() => setHighlightedBillId(null)}
+						/>
+					) : null}
+					{activeTab === 'upload' ? (
+						<UploadSection onUploadSuccess={handleUploadSuccess} />
+					) : null}
+				</motion.div>
+			</AnimatePresence>
 		</AppShell>
 	);
 };
 
 export const App = () => {
 	return (
-		<I18nProvider>
-			<AppContent />
-		</I18nProvider>
+		<MotionConfig
+			reducedMotion="user"
+			transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+		>
+			<I18nProvider>
+				<AppContent />
+			</I18nProvider>
+		</MotionConfig>
 	);
 };
