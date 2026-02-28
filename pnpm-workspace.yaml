@@ -3,8 +3,9 @@ packages:
   - packages/*
 
 onlyBuiltDependencies:
-  - prisma
-  - '@prisma/engines'
   - '@nestjs/core'
+  - '@prisma/engines'
   - '@scarf/scarf'
+  - esbuild
+  - prisma
   - unrs-resolver
