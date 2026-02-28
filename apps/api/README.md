@@ -20,6 +20,7 @@ NestJS API for ingesting energy bill PDFs, extracting normalized data with LLM, 
 This app exposes:
 
 - `POST /api/bills` for PDF upload and processing
+- `POST /api/bills/:id/retry` for explicit force retry by bill id
 - `GET /api/bills` for paginated bill listing
 - `GET /api/dashboards/energy` for monthly energy aggregation
 - `GET /api/dashboards/finance` for monthly finance aggregation
@@ -36,10 +37,17 @@ This app exposes:
 ## Features
 
 - SHA-256 idempotent upload flow
+- Retry behavior:
+  - duplicate hash + `SUCCESS` remains idempotent (`duplicated: true`)
+  - duplicate hash + `FAILURE` retries processing (`duplicated: false`)
+  - retry is rejected for `PENDING` bills
 - LLM extraction with retry + attempt history
 - Domain validation + normalization
 - Derived metrics computation
 - Cursor pagination for list/dashboard endpoints
+
+LLM attempt numbering is monotonic per bill:
+- if first run records attempt `1`, a retry continues at `2` (then `3`, etc.)
 
 ## Getting Started
 
