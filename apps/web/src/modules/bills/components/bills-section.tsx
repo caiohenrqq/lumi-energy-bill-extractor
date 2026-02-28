@@ -1,0 +1,161 @@
+import { useI18n } from '@core/i18n/hook';
+import { BillListItem } from '@core/types/api-contract';
+import { Eye } from 'lucide-react';
+import { PrimaryButton } from '@shared/components/primary-button';
+import { SkeletonBlock } from '@shared/components/skeleton-block';
+import { StateMessage } from '@shared/components/state-message';
+import { useEffect, useMemo, useState } from 'react';
+import { useBills } from '../hooks/use-bills';
+import { BillDetailsPanel } from './bill-details-panel';
+import { BillStatusBadge } from './bill-status-badge';
+
+type BillsSectionProps = {
+	highlightedBillId: string | null;
+	onClearHighlightedBill: () => void;
+};
+
+export const BillsSection = ({
+	highlightedBillId,
+	onClearHighlightedBill,
+}: BillsSectionProps) => {
+	const { t, formatDate } = useI18n();
+	const { items, loading, error, hasMore, loadingMore, loadMore, refresh } =
+		useBills();
+	const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
+
+	useEffect(() => {
+		if (!highlightedBillId) return;
+		const timeout = window.setTimeout(() => onClearHighlightedBill(), 3000);
+		return () => window.clearTimeout(timeout);
+	}, [highlightedBillId, onClearHighlightedBill]);
+
+	const selectedBill = useMemo<BillListItem | null>(() => {
+		return items.find((item) => item.id === selectedBillId) ?? null;
+	}, [items, selectedBillId]);
+
+	return (
+		<section className="space-y-7">
+			<div className="flex flex-wrap items-end justify-between gap-3">
+				<div className="space-y-1">
+					<h2 className="text-2xl font-semibold text-slate-900">{t.bills.title}</h2>
+					<p className="text-sm text-slate-600">{t.bills.subtitle}</p>
+				</div>
+				<PrimaryButton label={t.actions.refresh} onClick={() => void refresh()} />
+			</div>
+
+			{loading ? (
+				<div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+					<div className="overflow-x-auto">
+						<table className="min-w-full">
+							<thead>
+								<tr className="bg-slate-50">
+									{Array.from({ length: 5 }).map((_, index) => (
+										<th key={`bills-head-skeleton-${index + 1}`} className="px-4 py-3">
+											<SkeletonBlock className="h-3 w-20" />
+										</th>
+									))}
+								</tr>
+							</thead>
+							<tbody>
+								{Array.from({ length: 6 }).map((_, rowIndex) => (
+									<tr key={`bills-row-skeleton-${rowIndex + 1}`} className="border-t border-slate-100">
+										<td className="px-4 py-3">
+											<SkeletonBlock className="h-4 w-52" />
+										</td>
+										<td className="px-4 py-3">
+											<SkeletonBlock className="h-4 w-28" />
+										</td>
+										<td className="px-4 py-3">
+											<SkeletonBlock className="h-6 w-20 rounded-full" />
+										</td>
+										<td className="px-4 py-3">
+											<SkeletonBlock className="h-4 w-24" />
+										</td>
+										<td className="px-4 py-3">
+											<SkeletonBlock className="h-4 w-12" />
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			) : null}
+			{error ? (
+				<StateMessage tone="error" title={t.states.error} description={error} />
+			) : null}
+			{!loading && !error && items.length === 0 ? (
+				<StateMessage title={t.states.empty} description={t.bills.emptyDescription} />
+			) : null}
+
+			{!loading && !error && items.length > 0 ? (
+				<div className="flex flex-col gap-5 lg:flex-row">
+					<div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+						<div className="overflow-x-auto">
+							<table className="min-w-full divide-y divide-slate-200">
+								<thead>
+									<tr className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+										<th className="px-4 py-3">{t.labels.filename}</th>
+										<th className="px-4 py-3">{t.labels.referenceMonth}</th>
+										<th className="px-4 py-3">{t.labels.status}</th>
+										<th className="px-4 py-3">{t.labels.createdAt}</th>
+										<th className="px-4 py-3">{t.labels.actions}</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y divide-slate-100">
+									{items.map((bill) => (
+										<tr
+											key={bill.id}
+											className={bill.id === highlightedBillId ? 'bg-blue-50' : 'bg-white'}
+										>
+											<td className="px-4 py-3 text-sm text-slate-800">
+												{bill.originalFilename}
+											</td>
+											<td className="px-4 py-3 text-sm text-slate-700">
+												{bill.referenceMonth ?? t.states.notAvailable}
+											</td>
+											<td className="px-4 py-3">
+												<BillStatusBadge status={bill.status} />
+											</td>
+											<td className="px-4 py-3 text-sm text-slate-700">
+												{formatDate(bill.createdAt)}
+											</td>
+											<td className="px-4 py-3">
+												<button
+													type="button"
+													onClick={() => setSelectedBillId(bill.id)}
+													aria-label={t.actions.view}
+													title={t.actions.view}
+													className="rounded-xl p-2 text-blue-700 hover:bg-blue-50 hover:text-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+												>
+													<Eye size={16} aria-hidden="true" />
+												</button>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+
+						{hasMore ? (
+							<div className="border-t border-slate-200 p-4">
+								<PrimaryButton
+									label={loadingMore ? t.states.loading : t.actions.loadMore}
+									disabled={loadingMore}
+									onClick={() => void loadMore()}
+								/>
+							</div>
+						) : null}
+					</div>
+
+					{selectedBill ? (
+						<BillDetailsPanel
+							bill={selectedBill}
+							onClose={() => setSelectedBillId(null)}
+						/>
+					) : null}
+				</div>
+			) : null}
+		</section>
+	);
+};
