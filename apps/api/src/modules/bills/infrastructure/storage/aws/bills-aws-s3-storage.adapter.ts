@@ -12,6 +12,12 @@ export class BillsAwsS3StorageAdapter implements BillsStoragePort {
 		);
 	}
 
+	async readPdf(_storageKey: string): Promise<Buffer> {
+		throw new NotImplementedException(
+			'AWS S3 storage adapter is not implemented yet.',
+		);
+	}
+
 	async deletePdf(_storageKey: string): Promise<void> {
 		throw new NotImplementedException(
 			'AWS S3 storage adapter is not implemented yet.',

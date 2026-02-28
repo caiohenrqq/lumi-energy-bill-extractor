@@ -1,12 +1,11 @@
-// biome-ignore assist/source/organizeImports: <node: breaks biome organizeImports>
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { AppConfigService } from '@core/config/app/app-config.service';
 import type {
 	BillsStoragePort,
 	SaveBillPdfInput,
 } from '@modules/bills/application/ports/bills-storage.port';
 import { Injectable } from '@nestjs/common';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 
 @Injectable()
 export class BillsLocalDiskStorageAdapter implements BillsStoragePort {
@@ -16,6 +15,10 @@ export class BillsLocalDiskStorageAdapter implements BillsStoragePort {
 		const uploadDir = this.appConfig.uploadDir;
 		await mkdir(uploadDir, { recursive: true });
 		await writeFile(resolve(uploadDir, input.storageKey), input.content);
+	}
+
+	async readPdf(storageKey: string): Promise<Buffer> {
+		return readFile(resolve(this.appConfig.uploadDir, storageKey));
 	}
 
 	async deletePdf(storageKey: string): Promise<void> {

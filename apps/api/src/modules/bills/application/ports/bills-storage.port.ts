@@ -8,5 +8,6 @@ export type SaveBillPdfInput = {
 
 export interface BillsStoragePort {
 	savePdf(input: SaveBillPdfInput): Promise<void>;
+	readPdf(storageKey: string): Promise<Buffer>;
 	deletePdf(storageKey: string): Promise<void>;
 }

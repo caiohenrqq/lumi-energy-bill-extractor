@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { AppConfigService } from '@core/config/app/app-config.service';
 import { PrismaService } from '@core/database/prisma.service';
 import multipart from '@fastify/multipart';
@@ -118,6 +118,24 @@ describe('Bills DB integration (e2e)', () => {
 			payload: body,
 			headers: {
 				'content-type': `multipart/form-data; boundary=${boundary}`,
+			},
+		});
+
+		return {
+			statusCode: response.statusCode,
+			body: response.json() as Record<string, unknown>,
+		};
+	};
+
+	const retryBillById = async (input: {
+		billId: string;
+		confirm: boolean;
+	}): Promise<{ statusCode: number; body: Record<string, unknown> }> => {
+		const response = await app.inject({
+			method: 'POST',
+			url: `/api/bills/${input.billId}/retry`,
+			payload: {
+				confirm: input.confirm,
 			},
 		});
 
@@ -390,6 +408,174 @@ describe('Bills DB integration (e2e)', () => {
 		});
 		expect(attempts[0].rawResponseJson).toMatchObject({
 			reference_month: null,
+		});
+	});
+
+	it('POST /api/bills retries failed duplicate and appends attempt number', async () => {
+		const payload = '%PDF-bill-failure-then-retry';
+		errorByPayload.set(
+			payload,
+			new BadRequestException({
+				code: ERROR_CODES.LLM_PROVIDER_ERROR,
+				message: 'provider down',
+			}),
+		);
+
+		const first = await uploadPdf({
+			payload,
+			fileName: 'bill-first-fail.pdf',
+		});
+		expect(first.statusCode).toBe(400);
+
+		errorByPayload.delete(payload);
+		extractionByPayload.set(
+			payload,
+			buildExtraction({
+				customerNumber: 'CUST-RETRY',
+				referenceMonth: 'MAR/2026',
+				electricEnergy: { quantityKwh: 10, valueBrl: 20 },
+				sceeeEnergyWithoutIcms: { quantityKwh: 2, valueBrl: 3 },
+				compensatedEnergyGdI: { quantityKwh: 1, valueBrl: 1 },
+				municipalPublicLightingContribution: { valueBrl: 5 },
+			}),
+		);
+
+		const second = await uploadPdf({
+			payload,
+			fileName: 'bill-second-retry.pdf',
+		});
+		expect(second.statusCode).toBe(201);
+		expect(second.body).toMatchObject({
+			duplicated: false,
+			status: 'SUCCESS',
+		});
+
+		const bill = await prisma.bill.findFirstOrThrow();
+		expect(bill.status).toBe('SUCCESS');
+		const attempts = await prisma.llmAttempt.findMany({
+			orderBy: { attemptNumber: 'asc' },
+		});
+		expect(attempts).toHaveLength(2);
+		expect(attempts.map((attempt) => attempt.attemptNumber)).toEqual([1, 2]);
+	});
+
+	it('POST /api/bills rejects duplicate when existing bill is pending', async () => {
+		const payload = '%PDF-pending-duplicate';
+		const sha256 = createHash('sha256')
+			.update(Buffer.from(payload, 'utf8'))
+			.digest('hex');
+
+		await prisma.bill.create({
+			data: {
+				sha256,
+				originalFilename: 'pending.pdf',
+				fileSizeBytes: BigInt(12),
+				mimeType: 'application/pdf',
+				storageKey: `${sha256}.pdf`,
+				status: 'PENDING',
+			},
+		});
+
+		const response = await uploadPdf({
+			payload,
+			fileName: 'pending-duplicate.pdf',
+		});
+		expect(response.statusCode).toBe(400);
+		expect(response.body).toMatchObject({
+			code: ERROR_CODES.VALIDATION_ERROR,
+			message: 'Bill is already pending processing.',
+		});
+	});
+
+	it('POST /api/bills/:id/retry force retries SUCCESS bill and appends attempt number', async () => {
+		const payload = '%PDF-bill-force-retry-success';
+		extractionByPayload.set(
+			payload,
+			buildExtraction({
+				customerNumber: 'CUST-FORCE',
+				referenceMonth: 'APR/2026',
+				electricEnergy: { quantityKwh: 10, valueBrl: 20 },
+				sceeeEnergyWithoutIcms: { quantityKwh: 2, valueBrl: 3 },
+				compensatedEnergyGdI: { quantityKwh: 1, valueBrl: 1 },
+				municipalPublicLightingContribution: { valueBrl: 5 },
+			}),
+		);
+
+		const first = await uploadPdf({
+			payload,
+			fileName: 'force-success-first.pdf',
+		});
+		expect(first.statusCode).toBe(201);
+
+		const retry = await retryBillById({
+			billId: first.body.id as string,
+			confirm: true,
+		});
+		expect(retry.statusCode).toBe(201);
+		expect(retry.body).toMatchObject({
+			id: first.body.id,
+			duplicated: false,
+		});
+
+		const attempts = await prisma.llmAttempt.findMany({
+			where: { billId: first.body.id as string },
+			orderBy: { attemptNumber: 'asc' },
+		});
+		expect(attempts.map((attempt) => attempt.attemptNumber)).toEqual([1, 2]);
+	});
+
+	it('POST /api/bills/:id/retry rejects pending bill', async () => {
+		const pending = await prisma.bill.create({
+			data: {
+				sha256:
+					'c59f8b2bd7cb036fce77dbf4620059ef3812f295f2604c289f1f5447f0dd06a8',
+				originalFilename: 'pending-retry.pdf',
+				fileSizeBytes: BigInt(8),
+				mimeType: 'application/pdf',
+				storageKey:
+					'c59f8b2bd7cb036fce77dbf4620059ef3812f295f2604c289f1f5447f0dd06a8.pdf',
+				status: 'PENDING',
+			},
+		});
+
+		const response = await retryBillById({
+			billId: pending.id,
+			confirm: true,
+		});
+		expect(response.statusCode).toBe(400);
+		expect(response.body).toMatchObject({
+			code: ERROR_CODES.VALIDATION_ERROR,
+			message: 'Bill is already pending processing.',
+		});
+	});
+
+	it('POST /api/bills/:id/retry requires confirm=true', async () => {
+		const payload = '%PDF-bill-force-confirm';
+		extractionByPayload.set(
+			payload,
+			buildExtraction({
+				customerNumber: 'CUST-CONFIRM',
+				referenceMonth: 'MAY/2026',
+				electricEnergy: { quantityKwh: 10, valueBrl: 20 },
+				sceeeEnergyWithoutIcms: { quantityKwh: 2, valueBrl: 3 },
+				compensatedEnergyGdI: { quantityKwh: 1, valueBrl: 1 },
+				municipalPublicLightingContribution: { valueBrl: 5 },
+			}),
+		);
+		const first = await uploadPdf({
+			payload,
+			fileName: 'force-confirm-first.pdf',
+		});
+		expect(first.statusCode).toBe(201);
+
+		const retry = await retryBillById({
+			billId: first.body.id as string,
+			confirm: false,
+		});
+		expect(retry.statusCode).toBe(400);
+		expect(retry.body).toMatchObject({
+			code: ERROR_CODES.VALIDATION_ERROR,
+			message: 'confirm must be true.',
 		});
 	});
 

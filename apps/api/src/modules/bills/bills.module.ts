@@ -4,6 +4,7 @@ import { BILLS_STORAGE } from '@modules/bills/application/ports/bills-storage.po
 import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
 import { BillsProcessingService } from '@modules/bills/application/services/processing/bills-processing.service';
 import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
+import { BillsRetryService } from '@modules/bills/application/services/retry/bills-retry.service';
 import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import { BillsLlmExtractorModule } from '@modules/bills/infrastructure/llm/bills-llm-extractor.module';
 import { PrismaBillsRepository } from '@modules/bills/infrastructure/repositories/bills-prisma.repository';
@@ -18,6 +19,7 @@ import { Module } from '@nestjs/common';
 	providers: [
 		BillsUploadService,
 		BillsProcessingService,
+		BillsRetryService,
 		BillsQueryService,
 		BillsDashboardsService,
 		PrismaBillsRepository,

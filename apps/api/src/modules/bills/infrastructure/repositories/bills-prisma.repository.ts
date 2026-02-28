@@ -10,6 +10,7 @@ import {
 	type ListBillsPageInput,
 	type ListDashboardPageInput,
 	type LlmAttemptRecord,
+	type MarkBillAsPendingForRetryInput,
 	type MarkBillProcessingFailureInput,
 	type MarkBillProcessingSuccessInput,
 } from '@modules/bills/application/ports/bills-repository.port';
@@ -185,6 +186,42 @@ export class PrismaBillsRepository implements BillsRepositoryPort {
 				rawResponseJson: rawResponseJsonValue,
 			},
 		});
+	}
+
+	async getNextLlmAttemptNumber(billId: string): Promise<number> {
+		const aggregate = await this.prisma.llmAttempt.aggregate({
+			where: { billId },
+			_max: { attemptNumber: true },
+		});
+		return (aggregate._max.attemptNumber ?? 0) + 1;
+	}
+
+	async markAsPendingForRetry(
+		input: MarkBillAsPendingForRetryInput,
+	): Promise<BillRecord | null> {
+		const result = await this.prisma.bill.updateMany({
+			where: {
+				id: input.billId,
+				status: {
+					in: input.allowedStatuses.map((status) => status as ProcessingStatus),
+				},
+			},
+			data: {
+				status: ProcessingStatus.PENDING,
+				lastErrorCode: null,
+				lastErrorMessage: null,
+			},
+		});
+
+		if (result.count === 0) {
+			return null;
+		}
+
+		const updated = await this.prisma.bill.findUnique({
+			where: { id: input.billId },
+		});
+
+		return updated ? this.toRecord(updated) : null;
 	}
 
 	async markProcessingSuccess(

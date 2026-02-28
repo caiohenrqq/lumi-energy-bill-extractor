@@ -94,6 +94,11 @@ export type MarkBillProcessingFailureInput = {
 	errorMessage: string;
 };
 
+export type MarkBillAsPendingForRetryInput = {
+	billId: string;
+	allowedStatuses: ProcessingStatus[];
+};
+
 export type BillsReadFilters = {
 	customerNumber: string | null;
 	referenceMonthDate: Date | null;
@@ -152,6 +157,10 @@ export interface BillsRepositoryPort {
 	}>;
 	createPending(input: CreatePendingBillInput): Promise<BillRecord>;
 	createLlmAttempt(input: CreateLlmAttemptInput): Promise<void>;
+	getNextLlmAttemptNumber(billId: string): Promise<number>;
+	markAsPendingForRetry(
+		input: MarkBillAsPendingForRetryInput,
+	): Promise<BillRecord | null>;
 	markProcessingSuccess(
 		input: MarkBillProcessingSuccessInput,
 	): Promise<BillRecord>;
