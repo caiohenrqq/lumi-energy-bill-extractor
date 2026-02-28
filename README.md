@@ -57,6 +57,7 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
 - **Banco e acesso a dados**: PostgreSQL + Prisma ORM.
 - **LLM**: OpenAI Responses API com saída em `json_schema` estrito.
 - **Observabilidade**: `nestjs-pino` (Pino) para logs estruturados e `pino-pretty` em desenvolvimento, facilitando leitura e troubleshooting durante implementação local.
+- **Qualidade de código**: Biome para lint + formatação com uma única ferramenta, reduzindo divergência de estilo e acelerando checks locais/CI.
 - **Documentação de API**: Swagger / OpenAPI.
 - **Front-end**: React + Vite + Tailwind CSS + i18n (PT e EN).
 - **Testes**: Jest (unitário, integração e e2e).
@@ -225,6 +226,16 @@ A partir da raiz do repositório:
    pnpm test:e2e
    pnpm test:e2e:db
    ```
+
+Comandos úteis (atalhos):
+
+```sh
+pnpm api start:dev        # roda só a API
+pnpm api prisma:studio    # abre Prisma Studio
+pnpm web dev              # roda só o front-end
+pnpm biome:fix:all        # corrige lint/format em api + web
+pnpm docker:dev:logs      # acompanha logs da stack local
+```
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
 <!-- LICENSE -->

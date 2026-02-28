@@ -60,6 +60,7 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
 - **Data layer**: PostgreSQL + Prisma ORM.
 - **LLM**: OpenAI Responses API with strict `json_schema` output.
 - **Observability**: `nestjs-pino` (Pino) for structured logs, plus `pino-pretty` in development for easier local debugging.
+- **Code quality**: Biome for lint + formatting in a single tool, reducing style drift and speeding up local/CI checks.
 - **API documentation**: Swagger / OpenAPI.
 - **Front-end**: React + Vite + Tailwind CSS.
 - **Testing**: Jest (unit, integration, and e2e).
@@ -209,7 +210,7 @@ Set these keys in `apps/api/.env`.
 | `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | No | Sampling rate for successful HTTP request logs (`0..1`). | Defaults to `1` (log all successful requests). |
 
 For full API-level env reference:
-- [apps/api/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/apps/api/README.md)
+- [apps/api/README.md](./apps/api/README.md)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -228,6 +229,16 @@ From repository root:
    pnpm test:e2e
    pnpm test:e2e:db
    ```
+
+Useful shortcuts:
+
+```sh
+pnpm api start:dev        # run API only
+pnpm api prisma:studio    # open Prisma Studio
+pnpm web dev              # run front-end only
+pnpm biome:fix:all        # fix lint/format for api + web
+pnpm docker:dev:logs      # tail local stack logs
+```
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- LICENSE -->
