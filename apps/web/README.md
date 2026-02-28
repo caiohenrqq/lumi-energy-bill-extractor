@@ -16,9 +16,11 @@ pnpm --filter web build
 
 ## Required env vars
 
-- The web uses `/api` as base URL via `src/core/api/http-client.ts`.
+- API base URL comes from `VITE_API_BASE_URL` (`src/core/api/http-client.ts`).
+- Default is `/api`.
 - In local dev, `vite.config.ts` proxies `/api` to `http://localhost:3000`.
-- No extra frontend env var is required for API URL in this setup.
+- For separate web/api services in production, set:
+  - `VITE_API_BASE_URL=https://<api-service-domain>/api`
 
 ## Integration rules applied
 
