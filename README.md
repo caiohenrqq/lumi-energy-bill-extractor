@@ -44,6 +44,8 @@ Em alto nível, o projeto:
 
 O comportamento detalhado da API, endpoints e especificidades operacionais estão documentados em:
 - [apps/api/README.md](./apps/api/README.md)
+- [apps/web/README.md](./apps/web/README.md)
+- [docs/](./docs)
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
@@ -139,6 +141,7 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
 ## Site ao Vivo
 
 - `https://lumi-energy-bill-extractor-api.vercel.app/`
+- Observação: em plano free, a primeira requisição pode levar ~30-60s enquanto a API "acorda" (cold start).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 

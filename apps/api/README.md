@@ -5,17 +5,18 @@
 Technical README for the API app in `apps/api`.
 
 Root overview (monorepo-level) is documented in:
-- [/home/henrqq/Code/lumi-energy-bill-extractor/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/README.md)
+- [../../README.md](../../README.md)
+- [../../README.en.md](../../README.en.md)
 
 ## Table of Contents
 
 - [Service Scope](#service-scope)
-- [Technical Decisions](#technical-decisions)
 - [Runtime and Access](#runtime-and-access)
 - [API Docs (Swagger)](#api-docs-swagger)
 - [Environment Variables](#environment-variables)
 - [Database and Migrations](#database-and-migrations)
 - [Endpoints](#endpoints)
+- [Request Examples](#request-examples)
 - [Logging and Observability](#logging-and-observability)
 - [Error Model](#error-model)
 - [Local Commands](#local-commands)
@@ -31,21 +32,6 @@ This API is responsible for:
 - exposing paginated list and dashboard endpoints
 
 The API global prefix is `/api`.
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-## Technical Decisions
-
-- `Node.js + NestJS (Fastify)`:
-  - modular architecture with DI and testability
-  - Fastify adapter for lower overhead HTTP runtime
-- `Prisma + PostgreSQL`:
-  - schema-first migrations and type-safe queries
-  - relational consistency for bills and attempt history
-- `OpenAI Responses API`:
-  - schema-constrained extraction flow for structured JSON output
-- `Pino / nestjs-pino`:
-  - structured logs with consistent machine-filterable fields
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -169,6 +155,43 @@ Dashboard query params:
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+## Request Examples
+
+```bash
+# Health
+curl -s http://localhost:3000/api/health
+```
+
+```bash
+# Upload bill PDF
+curl -X POST http://localhost:3000/api/bills \
+  -F "file=@./FATURAS/sample-bill.pdf"
+```
+
+```bash
+# List bills with filters
+curl -s "http://localhost:3000/api/bills?customerNumber=7202210726&from=2024-01&to=2024-12&limit=20"
+```
+
+```bash
+# Energy dashboard
+curl -s "http://localhost:3000/api/dashboards/energy?customerNumber=7202210726&from=2024-01&to=2024-12&groupBy=month"
+```
+
+```bash
+# Finance dashboard
+curl -s "http://localhost:3000/api/dashboards/finance?customerNumber=7202210726&from=2024-01&to=2024-12&groupBy=month"
+```
+
+```bash
+# Explicit retry (cost-aware)
+curl -X POST http://localhost:3000/api/bills/<bill-id>/retry \
+  -H "Content-Type: application/json" \
+  -d '{"confirm": true}'
+```
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 ## Logging and Observability
 
 ### Log Format
@@ -222,6 +245,7 @@ LLM/metrics:
 - `llm.attempt.started`
 - `llm.attempt.completed`
 - `llm.attempt.fail`
+- `llm.injection.suspected`
 - `metrics.derived`
 
 ### Failure shape
@@ -261,7 +285,7 @@ Run from `apps/api` unless stated otherwise.
 ```bash
 pnpm start:dev            # run API in watch mode for local development
 pnpm build                # compile TypeScript to dist/
-pnpm start:prod           # run compiled app from dist/main
+pnpm start:prod           # run compiled app from dist/src/main.js
 pnpm prisma:generate      # regenerate Prisma client from schema
 pnpm prisma:validate      # validate prisma schema syntax/config
 pnpm prisma:migrate:dev   # create/apply dev migrations to local DB

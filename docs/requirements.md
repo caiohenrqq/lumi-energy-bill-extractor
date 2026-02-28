@@ -192,7 +192,7 @@ TR-02 — Integration Tests - Routes tested with database in test mode
 
 ### Upload / Processing
 
-`POST /invoices`
+`POST /api/bills`
 
 - `multipart/form-data` with file field.
 - Returns `201 Created` with invoice data and processing status.
@@ -200,13 +200,13 @@ TR-02 — Integration Tests - Routes tested with database in test mode
 
 ### List Invoices
 
-`GET /invoices?customerNumber=...&from=2024-09&to=2024-12&limit=...&cursor=...`
+`GET /api/bills?customerNumber=...&from=2024-09&to=2024-12&limit=...&cursor=...`
 
 ### Dashboards
 
-`GET /dashboards/energy?customerNumber=...&from=...&to=...&groupBy=month`
+`GET /api/dashboards/energy?customerNumber=...&from=...&to=...&groupBy=month`
 
-`GET /dashboards/finance?customerNumber=...&from=...&to=...&groupBy=month`
+`GET /api/dashboards/finance?customerNumber=...&from=...&to=...&groupBy=month`
 
 # Prompt Output Requirements
 

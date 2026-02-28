@@ -46,7 +46,9 @@ At a high level, the project:
 - exposes APIs for listing and dashboards
 
 Detailed API behavior, endpoints, and operational specifics are documented in:
-- [apps/api/README.md](/home/henrqq/Code/lumi-energy-bill-extractor/apps/api/README.md)
+- [apps/api/README.md](./apps/api/README.md)
+- [apps/web/README.md](./apps/web/README.md)
+- [docs/](./docs)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -143,6 +145,7 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
 ## Live Website
 
 - `https://lumi-energy-bill-extractor-api.vercel.app/`
+- Note: on free-tier hosting, the first request may take ~30-60s while the API wakes up (cold start).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
