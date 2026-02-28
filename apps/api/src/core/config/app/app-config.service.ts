@@ -28,6 +28,14 @@ export class AppConfigService {
 		});
 	}
 
+	get corsAllowedOrigins() {
+		const raw = this.config.getOrThrow('CORS_ORIGINS', { infer: true });
+		return raw
+			.split(',')
+			.map((origin) => origin.trim())
+			.filter((origin) => origin.length > 0);
+	}
+
 	get maxUploadMb() {
 		return this.config.getOrThrow('MAX_UPLOAD_MB', { infer: true });
 	}

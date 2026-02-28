@@ -27,6 +27,12 @@ async function bootstrap() {
 	app.useLogger(app.get(Logger));
 
 	const appConfig = app.get(AppConfigService);
+	const corsOrigins = appConfig.corsAllowedOrigins;
+
+	app.enableCors({
+		origin: corsOrigins.includes('*') ? true : corsOrigins,
+		credentials: true,
+	});
 
 	await app.register(multipart, {
 		limits: {

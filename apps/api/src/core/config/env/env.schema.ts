@@ -19,6 +19,7 @@ export const envSchema = z.object({
 		.default('development'),
 	APP_VERSION: z.string().trim().min(1).default('dev'),
 	REQUEST_SUCCESS_LOG_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(1),
+	CORS_ORIGINS: z.string().trim().default('*'),
 	PORT: z.coerce.number().int().positive().default(3000),
 	MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
 	UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
