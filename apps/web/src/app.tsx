@@ -1,5 +1,5 @@
-import { I18nProvider } from '@core/i18n/provider';
 import { useI18n } from '@core/i18n/hook';
+import { I18nProvider } from '@core/i18n/provider';
 import { Locale } from '@core/i18n/translations';
 import { BillsSection } from '@modules/bills/components/bills-section';
 import { UploadSection } from '@modules/bills/components/upload-section';
@@ -13,7 +13,9 @@ export type AppTab = 'dashboard' | 'bills' | 'upload';
 
 const AppContent = () => {
 	const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
-	const [highlightedBillId, setHighlightedBillId] = useState<string | null>(null);
+	const [highlightedBillId, setHighlightedBillId] = useState<string | null>(
+		null,
+	);
 	const [successMessage, setSuccessMessage] = useState<string | null>(null);
 	const { locale, setLocale, t } = useI18n();
 

@@ -21,8 +21,12 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 		>
 			<div className="mb-4 flex items-start justify-between gap-3">
 				<div>
-					<h3 className="text-lg font-semibold text-[var(--text-main)]">{t.details.title}</h3>
-					<p className="text-sm text-[var(--text-muted)]">{bill.originalFilename}</p>
+					<h3 className="text-lg font-semibold text-[var(--text-main)]">
+						{t.details.title}
+					</h3>
+					<p className="text-sm text-[var(--text-muted)]">
+						{bill.originalFilename}
+					</p>
 				</div>
 				<button
 					type="button"
@@ -42,20 +46,26 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 					</dd>
 				</div>
 				<div>
-					<dt className="text-[var(--text-muted)]">{t.labels.referenceMonth}</dt>
+					<dt className="text-[var(--text-muted)]">
+						{t.labels.referenceMonth}
+					</dt>
 					<dd className="mt-1 text-[var(--text-main)]">
 						{bill.referenceMonth ?? t.states.notAvailable}
 					</dd>
 				</div>
 				<div>
-					<dt className="text-[var(--text-muted)]">{t.labels.customerNumber}</dt>
+					<dt className="text-[var(--text-muted)]">
+						{t.labels.customerNumber}
+					</dt>
 					<dd className="mt-1 text-[var(--text-main)]">
 						{bill.customerNumber ?? t.states.notAvailable}
 					</dd>
 				</div>
 				<div>
 					<dt className="text-[var(--text-muted)]">{t.labels.createdAt}</dt>
-					<dd className="mt-1 text-[var(--text-main)]">{formatDate(bill.createdAt)}</dd>
+					<dd className="mt-1 text-[var(--text-main)]">
+						{formatDate(bill.createdAt)}
+					</dd>
 				</div>
 			</dl>
 
@@ -65,7 +75,9 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 				</h4>
 				<dl className="space-y-3 rounded-xl border border-[var(--surface-border)] bg-white/75 p-3 text-sm">
 					<div>
-						<dt className="text-[var(--text-muted)]">{t.details.energyConsumption}</dt>
+						<dt className="text-[var(--text-muted)]">
+							{t.details.energyConsumption}
+						</dt>
 						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.energyConsumptionKwh === null
 								? t.states.notAvailable
@@ -73,7 +85,9 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 						</dd>
 					</div>
 					<div>
-						<dt className="text-[var(--text-muted)]">{t.details.compensatedEnergy}</dt>
+						<dt className="text-[var(--text-muted)]">
+							{t.details.compensatedEnergy}
+						</dt>
 						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.compensatedEnergyKwh === null
 								? t.states.notAvailable
@@ -81,7 +95,9 @@ export const BillDetailsPanel = ({ bill, onClose }: BillDetailsPanelProps) => {
 						</dd>
 					</div>
 					<div>
-						<dt className="text-[var(--text-muted)]">{t.details.totalAmount}</dt>
+						<dt className="text-[var(--text-muted)]">
+							{t.details.totalAmount}
+						</dt>
 						<dd className="mt-1 text-[var(--text-main)]">
 							{bill.totalAmountWithoutGdBrl === null
 								? t.states.notAvailable

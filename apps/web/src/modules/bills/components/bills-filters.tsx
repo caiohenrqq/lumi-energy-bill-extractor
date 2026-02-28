@@ -67,7 +67,9 @@ export const BillsFilters = ({
 	return (
 		<div className="surface-panel rounded-2xl p-4 sm:p-6">
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-				<p className="text-sm font-semibold text-[var(--text-main)]">{t.actions.filters}</p>
+				<p className="text-sm font-semibold text-[var(--text-main)]">
+					{t.actions.filters}
+				</p>
 				{appliedCount > 0 ? (
 					<span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-strong)]">
 						{appliedCount}

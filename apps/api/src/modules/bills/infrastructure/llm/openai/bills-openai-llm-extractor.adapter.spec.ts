@@ -75,9 +75,8 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 				}),
 			}),
 		);
-		const userInput = calledWith.input.find(
-			(item) =>
-				item.content.some((part) => part.type === 'input_file'),
+		const userInput = calledWith.input.find((item) =>
+			item.content.some((part) => part.type === 'input_file'),
 		);
 		expect(userInput?.content).toEqual(
 			expect.arrayContaining([
@@ -109,9 +108,8 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 				content: Array<{ type: string; filename?: string }>;
 			}>;
 		};
-		const userInput = calledWith.input.find(
-			(item) =>
-				item.content.some((part) => part.type === 'input_file'),
+		const userInput = calledWith.input.find((item) =>
+			item.content.some((part) => part.type === 'input_file'),
 		);
 		const filePart = userInput?.content.find(
 			(part) => part.type === 'input_file',

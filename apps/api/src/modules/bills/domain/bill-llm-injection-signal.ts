@@ -12,7 +12,8 @@ type PromptInjectionSignal = {
 const SIGNAL_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 	{
 		label: 'instruction_override',
-		regex: /\b(ignore|disregard)\b.{0,40}\b(previous|prior|above|instructions?)\b/i,
+		regex:
+			/\b(ignore|disregard)\b.{0,40}\b(previous|prior|above|instructions?)\b/i,
 	},
 	{
 		label: 'prompt_exfiltration',

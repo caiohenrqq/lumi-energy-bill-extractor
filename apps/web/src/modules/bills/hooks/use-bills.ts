@@ -1,7 +1,7 @@
 import { apiService } from '@core/api/api-service';
 import { isTimeoutError, retryOnTimeout } from '@core/api/timeout-retry';
-import { BillListItem } from '@core/types/api-contract';
 import { useI18n } from '@core/i18n/hook';
+import { BillListItem } from '@core/types/api-contract';
 import { useCallback, useEffect, useState } from 'react';
 import type { BillsFilters } from '../types/bills-filters';
 import { buildBillsQueryFilters } from '../utils/build-bills-query-filters';

@@ -36,7 +36,8 @@ export const buildBillsQueryFilters = (
 	filters: BillsFilters,
 ): BillsQueryFilters => {
 	const customerNumber = filters.customerNumber.trim();
-	const normalizedCustomerNumber = customerNumber.length > 0 ? customerNumber : undefined;
+	const normalizedCustomerNumber =
+		customerNumber.length > 0 ? customerNumber : undefined;
 
 	if (filters.mode === 'exact') {
 		const referenceMonth = yearMonthToReferenceMonth(filters.exactMonth);

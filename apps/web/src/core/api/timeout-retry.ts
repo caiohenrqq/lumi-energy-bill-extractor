@@ -1,9 +1,12 @@
 import { ApiRequestError, REQUEST_TIMEOUT_CODE } from './http-client';
 
-const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+	new Promise((resolve) => window.setTimeout(resolve, ms));
 
 export const isTimeoutError = (error: unknown): error is ApiRequestError => {
-	return error instanceof ApiRequestError && error.code === REQUEST_TIMEOUT_CODE;
+	return (
+		error instanceof ApiRequestError && error.code === REQUEST_TIMEOUT_CODE
+	);
 };
 
 export const retryOnTimeout = async <T>(

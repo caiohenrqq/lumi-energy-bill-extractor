@@ -17,7 +17,9 @@ export const StateMessage = ({
 	return (
 		<div className={`rounded-xl border p-4 shadow-sm ${toneClass}`}>
 			<p className="text-sm font-medium">{title}</p>
-			{description ? <p className="mt-1 text-sm opacity-85">{description}</p> : null}
+			{description ? (
+				<p className="mt-1 text-sm opacity-85">{description}</p>
+			) : null}
 		</div>
 	);
 };

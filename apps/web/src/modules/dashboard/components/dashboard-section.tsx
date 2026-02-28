@@ -3,16 +3,16 @@ import {
 	BillsFilters,
 	FiltersToggleButton,
 } from '@modules/bills/components/bills-filters';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
-	defaultBillsFilters,
 	type BillsFilters as BillsFiltersModel,
+	defaultBillsFilters,
 } from '@modules/bills/types/bills-filters';
-import { ArrowRight, RefreshCcw } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
-import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { SimpleCard } from '@shared/components/simple-card';
+import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { StateMessage } from '@shared/components/state-message';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { useDashboardSummary } from '../hooks/use-dashboard-summary';
 
@@ -22,12 +22,10 @@ type DashboardSectionProps = {
 
 export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 	const { t, formatCurrency, formatKwh } = useI18n();
-	const [draftFilters, setDraftFilters] = useState<BillsFiltersModel>(
-		defaultBillsFilters,
-	);
-	const [appliedFilters, setAppliedFilters] = useState<BillsFiltersModel>(
-		defaultBillsFilters,
-	);
+	const [draftFilters, setDraftFilters] =
+		useState<BillsFiltersModel>(defaultBillsFilters);
+	const [appliedFilters, setAppliedFilters] =
+		useState<BillsFiltersModel>(defaultBillsFilters);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const { summary, loading, warmingUp, error, hasData, refresh } =
 		useDashboardSummary(appliedFilters);
@@ -60,7 +58,9 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 					<h2 className="text-2xl font-semibold text-[var(--text-main)]">
 						{t.dashboard.title}
 					</h2>
-					<p className="text-sm text-[var(--text-muted)]">{t.dashboard.subtitle}</p>
+					<p className="text-sm text-[var(--text-muted)]">
+						{t.dashboard.subtitle}
+					</p>
 				</div>
 				<div className="flex gap-2.5">
 					<FiltersToggleButton

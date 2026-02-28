@@ -1,8 +1,8 @@
 import { useI18n } from '@core/i18n/hook';
-import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Trash2, UploadCloud, UploadIcon } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { StateMessage } from '@shared/components/state-message';
+import { AnimatePresence, motion } from 'framer-motion';
+import { FileText, Trash2, UploadCloud, UploadIcon } from 'lucide-react';
 import { ChangeEvent, useEffect, useState } from 'react';
 import { useUploadBill } from '../hooks/use-upload-bill';
 import { formatFileSize } from '../utils/format-file-size';
@@ -69,7 +69,9 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 			className="space-y-8"
 		>
 			<div className="space-y-1">
-				<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.upload.title}</h2>
+				<h2 className="text-2xl font-semibold text-[var(--text-main)]">
+					{t.upload.title}
+				</h2>
 				<p className="text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
 			</div>
 
@@ -96,7 +98,9 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 					<p className="mt-3 text-sm font-semibold text-[var(--text-main)]">
 						{t.upload.inputLabel}
 					</p>
-					<p className="mt-1 text-sm text-[var(--text-muted)]">{t.upload.subtitle}</p>
+					<p className="mt-1 text-sm text-[var(--text-muted)]">
+						{t.upload.subtitle}
+					</p>
 				</motion.label>
 
 				<AnimatePresence>
@@ -107,40 +111,44 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 							exit={{ opacity: 0, y: -6 }}
 							className="mt-5 rounded-xl border border-[var(--surface-border)] bg-white p-5 text-sm text-[var(--text-main)]"
 						>
-						<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-							<div className="min-w-0 flex items-center gap-2.5">
-								<span className="rounded-lg bg-[var(--brand-soft)] p-1.5 text-[var(--brand)]">
-									<FileText size={16} aria-hidden="true" />
-								</span>
-								<p className="truncate font-semibold">{selectedFile.name}</p>
-								<span className="shrink-0 text-xs text-[var(--text-muted)]">
-									{formatFileSize(selectedFile.size)}
-								</span>
+							<div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+								<div className="min-w-0 flex items-center gap-2.5">
+									<span className="rounded-lg bg-[var(--brand-soft)] p-1.5 text-[var(--brand)]">
+										<FileText size={16} aria-hidden="true" />
+									</span>
+									<p className="truncate font-semibold">{selectedFile.name}</p>
+									<span className="shrink-0 text-xs text-[var(--text-muted)]">
+										{formatFileSize(selectedFile.size)}
+									</span>
+								</div>
+								<div className="flex shrink-0 items-center justify-end gap-2">
+									<button
+										type="button"
+										onClick={clearFile}
+										className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+									>
+										<Trash2 size={12} aria-hidden="true" />
+										{t.actions.remove}
+									</button>
+									<PrimaryButton
+										label={uploading ? t.upload.uploading : t.upload.submit}
+										icon={<UploadIcon size={14} />}
+										onClick={() => void handleSubmit()}
+										disabled={uploading}
+									/>
+								</div>
 							</div>
-							<div className="flex shrink-0 items-center justify-end gap-2">
-								<button
-									type="button"
-									onClick={clearFile}
-									className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
-								>
-									<Trash2 size={12} aria-hidden="true" />
-									{t.actions.remove}
-								</button>
-								<PrimaryButton
-									label={uploading ? t.upload.uploading : t.upload.submit}
-									icon={<UploadIcon size={14} />}
-									onClick={() => void handleSubmit()}
-									disabled={uploading}
-								/>
-							</div>
-						</div>
 						</motion.div>
 					) : null}
 				</AnimatePresence>
 			</motion.div>
 
 			{validationError ? (
-				<StateMessage tone="error" title={t.states.error} description={validationError} />
+				<StateMessage
+					tone="error"
+					title={t.states.error}
+					description={validationError}
+				/>
 			) : null}
 			{error ? (
 				<StateMessage tone="error" title={t.states.error} description={error} />
@@ -154,16 +162,16 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 						exit={{ opacity: 0, y: 8 }}
 						className="surface-panel rounded-2xl p-4"
 					>
-					<h3 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
-						{t.upload.previewTitle}
-					</h3>
-					<div className="h-[520px] overflow-hidden rounded-xl border border-[var(--surface-border)]">
-						<iframe
-							title={t.upload.previewFrameTitle}
-							src={previewUrl}
-							className="h-full w-full"
-						/>
-					</div>
+						<h3 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
+							{t.upload.previewTitle}
+						</h3>
+						<div className="h-[520px] overflow-hidden rounded-xl border border-[var(--surface-border)]">
+							<iframe
+								title={t.upload.previewFrameTitle}
+								src={previewUrl}
+								className="h-full w-full"
+							/>
+						</div>
 					</motion.div>
 				) : null}
 			</AnimatePresence>

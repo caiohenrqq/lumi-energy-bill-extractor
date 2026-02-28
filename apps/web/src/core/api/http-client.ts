@@ -48,10 +48,9 @@ httpClient.interceptors.response.use(
 	(error) => {
 		const isTimeout = error.code === 'ECONNABORTED';
 		const responseData = error.response?.data;
-		const code =
-			isTimeout
-				? REQUEST_TIMEOUT_CODE
-				: typeof responseData?.code === 'string'
+		const code = isTimeout
+			? REQUEST_TIMEOUT_CODE
+			: typeof responseData?.code === 'string'
 				? responseData.code
 				: typeof responseData?.error?.code === 'string'
 					? responseData.error.code

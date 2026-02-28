@@ -1,19 +1,19 @@
 import { useI18n } from '@core/i18n/hook';
 import { BillListItem } from '@core/types/api-contract';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Eye, RefreshCcw } from 'lucide-react';
 import { PrimaryButton } from '@shared/components/primary-button';
 import { SkeletonBlock } from '@shared/components/skeleton-block';
 import { StateMessage } from '@shared/components/state-message';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronDown, Eye, RefreshCcw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useBills } from '../hooks/use-bills';
-import { defaultBillsFilters, type BillsFilters } from '../types/bills-filters';
+import { type BillsFilters, defaultBillsFilters } from '../types/bills-filters';
 import { BillDetailsPanel } from './bill-details-panel';
+import { BillStatusBadge } from './bill-status-badge';
 import {
 	BillsFilters as BillsFiltersPanel,
 	FiltersToggleButton,
 } from './bills-filters';
-import { BillStatusBadge } from './bill-status-badge';
 
 type BillsSectionProps = {
 	highlightedBillId: string | null;
@@ -25,12 +25,10 @@ export const BillsSection = ({
 	onClearHighlightedBill,
 }: BillsSectionProps) => {
 	const { t, formatDate } = useI18n();
-	const [draftFilters, setDraftFilters] = useState<BillsFilters>(
-		defaultBillsFilters,
-	);
-	const [appliedFilters, setAppliedFilters] = useState<BillsFilters>(
-		defaultBillsFilters,
-	);
+	const [draftFilters, setDraftFilters] =
+		useState<BillsFilters>(defaultBillsFilters);
+	const [appliedFilters, setAppliedFilters] =
+		useState<BillsFilters>(defaultBillsFilters);
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const {
 		items,
@@ -82,7 +80,9 @@ export const BillsSection = ({
 		>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
-					<h2 className="text-2xl font-semibold text-[var(--text-main)]">{t.bills.title}</h2>
+					<h2 className="text-2xl font-semibold text-[var(--text-main)]">
+						{t.bills.title}
+					</h2>
 					<p className="text-sm text-[var(--text-muted)]">{t.bills.subtitle}</p>
 				</div>
 				<div className="flex flex-wrap gap-2.5">
@@ -132,7 +132,10 @@ export const BillsSection = ({
 							<thead>
 								<tr className="bg-[var(--brand-soft)]/70">
 									{Array.from({ length: 5 }).map((_, index) => (
-										<th key={`bills-head-skeleton-${index + 1}`} className="px-4 py-3">
+										<th
+											key={`bills-head-skeleton-${index + 1}`}
+											className="px-4 py-3"
+										>
 											<SkeletonBlock className="h-3 w-20" />
 										</th>
 									))}
@@ -176,7 +179,10 @@ export const BillsSection = ({
 				<StateMessage tone="error" title={t.states.error} description={error} />
 			) : null}
 			{!loading && !error && items.length === 0 ? (
-				<StateMessage title={t.states.empty} description={t.bills.emptyDescription} />
+				<StateMessage
+					title={t.states.empty}
+					description={t.bills.emptyDescription}
+				/>
 			) : null}
 
 			{!loading && !error && items.length > 0 ? (

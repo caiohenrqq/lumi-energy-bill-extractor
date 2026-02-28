@@ -61,7 +61,9 @@ export const AppShell = ({
 							<h1 className="text-2xl font-semibold text-[var(--text-main)]">
 								{t.app.title}
 							</h1>
-							<p className="text-sm text-[var(--text-muted)]">{t.app.subtitle}</p>
+							<p className="text-sm text-[var(--text-muted)]">
+								{t.app.subtitle}
+							</p>
 						</div>
 						<LanguageSwitcher locale={locale} onLocaleChange={onLocaleChange} />
 					</div>

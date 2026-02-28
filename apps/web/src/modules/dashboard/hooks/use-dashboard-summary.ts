@@ -1,9 +1,9 @@
 import { apiService } from '@core/api/api-service';
 import { isTimeoutError, retryOnTimeout } from '@core/api/timeout-retry';
 import { useI18n } from '@core/i18n/hook';
-import { useCallback, useEffect, useState } from 'react';
 import type { BillsFilters } from '@modules/bills/types/bills-filters';
 import { buildBillsQueryFilters } from '@modules/bills/utils/build-bills-query-filters';
+import { useCallback, useEffect, useState } from 'react';
 
 export type DashboardSummary = {
 	totalEnergyConsumption: number;

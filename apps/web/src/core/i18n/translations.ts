@@ -209,7 +209,8 @@ export const translations = {
 			apiWakingUp:
 				'The API is waking up and may take up to 1 minute on the first request. Please wait and try again.',
 			llmInvalidResponse: 'Could not process this bill now. Try again.',
-			llmProviderError: 'Extraction service temporarily unavailable. Try again.',
+			llmProviderError:
+				'Extraction service temporarily unavailable. Try again.',
 			validationError: 'Invalid request data.',
 			internalServerError: 'Internal server error.',
 			unknown: 'Unexpected request error.',

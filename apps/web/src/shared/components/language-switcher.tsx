@@ -14,7 +14,10 @@ export const LanguageSwitcher = ({
 
 	return (
 		<div className="flex items-center gap-2">
-			<label htmlFor="language-select" className="text-sm font-medium text-[var(--text-muted)]">
+			<label
+				htmlFor="language-select"
+				className="text-sm font-medium text-[var(--text-muted)]"
+			>
 				{t.nav.language}
 			</label>
 			<select

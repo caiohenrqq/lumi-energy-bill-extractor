@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -21,7 +21,7 @@
 		@apply antialiased;
 		background-color: var(--app-bg);
 		color: var(--text-main);
-		font-family: 'Manrope', 'Segoe UI', sans-serif;
+		font-family: "Manrope", "Segoe UI", sans-serif;
 		min-height: 100vh;
 	}
 
