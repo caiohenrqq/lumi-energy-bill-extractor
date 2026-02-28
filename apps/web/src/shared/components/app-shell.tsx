@@ -70,7 +70,7 @@ export const AppShell = ({
 
 					<nav
 						aria-label={t.nav.main}
-						className="mt-7 flex flex-wrap gap-2 rounded-2xl bg-white/70 p-1.5"
+						className="mt-7 grid grid-cols-3 gap-2 rounded-2xl bg-white/70 p-1.5"
 					>
 						{tabOrder.map((tab) => {
 							const isActive = tab === activeTab;
@@ -82,7 +82,7 @@ export const AppShell = ({
 									whileHover={{ y: -1, scale: 1.01 }}
 									whileTap={{ scale: 0.985 }}
 									layout
-									className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] ${
+									className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-center text-xs font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] sm:px-4 sm:text-sm ${
 										isActive
 											? 'bg-[var(--text-main)] text-white shadow-lg shadow-slate-400/20'
 											: 'bg-transparent text-[var(--text-muted)] hover:bg-white hover:text-[var(--text-main)]'

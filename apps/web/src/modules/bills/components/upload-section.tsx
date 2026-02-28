@@ -121,23 +121,24 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 										{formatFileSize(selectedFile.size)}
 									</span>
 								</div>
-								<div className="flex shrink-0 items-center justify-end gap-2">
-									<button
-										type="button"
-										onClick={clearFile}
+							<div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+								<button
+									type="button"
+									onClick={clearFile}
 										className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--brand-soft)]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 									>
 										<Trash2 size={12} aria-hidden="true" />
 										{t.actions.remove}
 									</button>
-									<PrimaryButton
-										label={uploading ? t.upload.uploading : t.upload.submit}
-										icon={<UploadIcon size={14} />}
-										onClick={() => void handleSubmit()}
-										disabled={uploading}
-									/>
-								</div>
+								<PrimaryButton
+									label={uploading ? t.upload.uploading : t.upload.submit}
+									icon={<UploadIcon size={14} />}
+									className="w-full sm:w-auto"
+									onClick={() => void handleSubmit()}
+									disabled={uploading}
+								/>
 							</div>
+						</div>
 						</motion.div>
 					) : null}
 				</AnimatePresence>
@@ -165,7 +166,7 @@ export const UploadSection = ({ onUploadSuccess }: UploadSectionProps) => {
 						<h3 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
 							{t.upload.previewTitle}
 						</h3>
-						<div className="h-[520px] overflow-hidden rounded-xl border border-[var(--surface-border)]">
+						<div className="h-[340px] overflow-hidden rounded-xl border border-[var(--surface-border)] sm:h-[520px]">
 							<iframe
 								title={t.upload.previewFrameTitle}
 								src={previewUrl}

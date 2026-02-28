@@ -13,7 +13,7 @@ export const LanguageSwitcher = ({
 	const { t } = useI18n();
 
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
 			<label
 				htmlFor="language-select"
 				className="text-sm font-medium text-[var(--text-muted)]"
@@ -24,7 +24,7 @@ export const LanguageSwitcher = ({
 				id="language-select"
 				value={locale}
 				onChange={(event) => onLocaleChange(event.target.value as Locale)}
-				className="rounded-xl border border-[var(--surface-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--text-main)] shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+				className="min-w-[104px] rounded-xl border border-[var(--surface-border)] bg-white px-3 py-2 text-sm font-medium text-[var(--text-main)] shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
 			>
 				<option value="pt-BR">PT-BR</option>
 				<option value="en">EN</option>

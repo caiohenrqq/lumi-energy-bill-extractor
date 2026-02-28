@@ -62,7 +62,7 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 						{t.dashboard.subtitle}
 					</p>
 				</div>
-				<div className="flex gap-2.5">
+				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
 					<FiltersToggleButton
 						open={filtersOpen}
 						onToggle={() => setFiltersOpen((previous) => !previous)}
@@ -70,11 +70,13 @@ export const DashboardSection = ({ onGoToBills }: DashboardSectionProps) => {
 					<PrimaryButton
 						label={t.actions.refresh}
 						icon={<RefreshCcw size={15} />}
+						className="w-full sm:w-auto"
 						onClick={() => void refresh()}
 					/>
 					<PrimaryButton
 						label={t.actions.goToBills}
 						icon={<ArrowRight size={15} />}
+						className="w-full sm:w-auto"
 						onClick={onGoToBills}
 					/>
 				</div>

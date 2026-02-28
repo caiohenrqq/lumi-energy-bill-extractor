@@ -85,7 +85,7 @@ export const BillsSection = ({
 					</h2>
 					<p className="text-sm text-[var(--text-muted)]">{t.bills.subtitle}</p>
 				</div>
-				<div className="flex flex-wrap gap-2.5">
+				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
 					<FiltersToggleButton
 						open={filtersOpen}
 						onToggle={() => setFiltersOpen((previous) => !previous)}
@@ -93,6 +93,7 @@ export const BillsSection = ({
 					<PrimaryButton
 						label={t.actions.refresh}
 						icon={<RefreshCcw size={15} />}
+						className="w-full sm:w-auto"
 						onClick={() => void refresh()}
 					/>
 				</div>
@@ -127,7 +128,20 @@ export const BillsSection = ({
 
 			{loading ? (
 				<div className="surface-panel min-w-0 overflow-hidden rounded-2xl">
-					<div className="overflow-x-auto">
+					<div className="space-y-3 p-4 md:hidden">
+						{Array.from({ length: 4 }).map((_, index) => (
+							<div
+								key={`bills-card-skeleton-${index + 1}`}
+								className="rounded-xl border border-[var(--surface-border)] bg-white/80 p-3"
+							>
+								<SkeletonBlock className="h-4 w-44" />
+								<SkeletonBlock className="mt-3 h-3 w-28" />
+								<SkeletonBlock className="mt-3 h-6 w-20 rounded-full" />
+								<SkeletonBlock className="mt-3 h-3 w-24" />
+							</div>
+						))}
+					</div>
+					<div className="hidden overflow-x-auto md:block">
 						<table className="min-w-full">
 							<thead>
 								<tr className="bg-[var(--brand-soft)]/70">
@@ -192,7 +206,50 @@ export const BillsSection = ({
 						animate={{ opacity: 1, y: 0 }}
 						className="surface-panel min-w-0 flex-1 overflow-hidden rounded-2xl"
 					>
-						<div className="overflow-x-auto">
+						<div className="md:hidden">
+							<div className="space-y-3 p-4">
+								{items.map((bill, index) => (
+									<motion.article
+										key={bill.id}
+										custom={index}
+										variants={rowVariants}
+										initial="hidden"
+										animate="visible"
+										className={`rounded-xl border p-3 ${
+											bill.id === highlightedBillId
+												? 'border-[var(--brand)] bg-[var(--brand-soft)]/70'
+												: 'border-[var(--surface-border)] bg-white/80'
+										}`}
+									>
+										<p className="truncate text-sm font-semibold text-[var(--text-main)]">
+											{bill.originalFilename}
+										</p>
+										<div className="mt-2 flex items-center justify-between gap-3">
+											<p className="text-xs text-[var(--text-muted)]">
+												{bill.referenceMonth ?? t.states.notAvailable}
+											</p>
+											<BillStatusBadge status={bill.status} />
+										</div>
+										<div className="mt-3 flex items-center justify-between">
+											<p className="text-xs text-[var(--text-muted)]">
+												{formatDate(bill.createdAt)}
+											</p>
+											<button
+												type="button"
+												onClick={() => setSelectedBillId(bill.id)}
+												aria-label={t.actions.view}
+												title={t.actions.view}
+												className="rounded-xl border border-[var(--surface-border)] bg-white p-2 text-[var(--brand)] hover:bg-[var(--brand-soft)] hover:text-[var(--brand-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]"
+											>
+												<Eye size={16} aria-hidden="true" />
+											</button>
+										</div>
+									</motion.article>
+								))}
+							</div>
+						</div>
+
+						<div className="hidden overflow-x-auto md:block">
 							<table className="min-w-full divide-y divide-[var(--surface-border)]">
 								<thead>
 									<tr className="bg-[var(--brand-soft)]/80 text-left text-xs uppercase tracking-wide text-[var(--text-muted)]">

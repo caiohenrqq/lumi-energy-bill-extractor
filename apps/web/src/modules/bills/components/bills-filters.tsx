@@ -42,7 +42,7 @@ export const FiltersToggleButton = ({
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] ${
+			className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)] sm:w-auto ${
 				open
 					? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-strong)]'
 					: 'border-[var(--surface-border)] bg-white text-[var(--text-main)] hover:bg-[var(--brand-soft)]/50'
