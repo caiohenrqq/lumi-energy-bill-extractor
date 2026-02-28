@@ -11,7 +11,7 @@
 		"start": "nest start",
 		"start:dev": "nest start --watch",
 		"start:debug": "nest start --debug --watch",
-		"start:prod": "node dist/main",
+		"start:prod": "node dist/src/main.js",
 		"biome:check": "biome check src test",
 		"biome:fix": "biome check --write src test",
 		"typecheck": "tsc --noEmit",
