@@ -54,6 +54,18 @@ describe('BillLlmExtraction', () => {
 		).toThrow(DomainError);
 	});
 
+	it('accepts Portuguese reference month token and normalizes date', () => {
+		const result = BillLlmExtraction.validateAndNormalize({
+			...createValidPayload(),
+			reference_month: 'SET/2024',
+		});
+
+		expect(result.referenceMonth).toBe('SET/2024');
+		expect(result.referenceMonthDate.toISOString()).toBe(
+			'2024-09-01T00:00:00.000Z',
+		);
+	});
+
 	it('normalizes negative compensated GD value as positive credit', () => {
 		const result = BillLlmExtraction.validateAndNormalize({
 			...createValidPayload(),

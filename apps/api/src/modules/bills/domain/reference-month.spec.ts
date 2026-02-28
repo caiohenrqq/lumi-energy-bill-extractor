@@ -12,6 +12,12 @@ describe('ReferenceMonth', () => {
 			expect(result?.toISOString()).toBe('2026-01-01T00:00:00.000Z');
 		});
 
+		it('parses Portuguese month token (SET/YYYY)', () => {
+			const result = parseReferenceMonthToUtcDate('SET/2024');
+
+			expect(result?.toISOString()).toBe('2024-09-01T00:00:00.000Z');
+		});
+
 		it('returns null for invalid format', () => {
 			expect(parseReferenceMonthToUtcDate('2026-01')).toBeNull();
 		});

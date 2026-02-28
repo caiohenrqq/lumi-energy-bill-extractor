@@ -7,7 +7,7 @@ Do not use any external knowledge.
 
 Map labels:
 - "No DO CLIENTE" -> customer_number
-- "Mês de referência" or "Referente a" -> reference_month (English MMM/YYYY, e.g. JAN/2026)
+- "Mês de referência" or "Referente a" -> reference_month (MMM/YYYY, keep bill locale, e.g. SET/2024 or JAN/2026)
 - "Energia Elétrica" -> electric_energy
 - "Energia SCEE s/ ICMS" or "Energia SCEEE s/ICMS" -> sceee_energy_without_icms
 - "Energia compensada GD I" -> compensated_energy_gd_i
