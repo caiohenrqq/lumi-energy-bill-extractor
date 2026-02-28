@@ -3,6 +3,7 @@ import { PrismaService } from '@core/database/prisma.service';
 import multipart from '@fastify/multipart';
 import { BillsDashboardsService } from '@modules/bills/application/services/dashboards/bills-dashboards.service';
 import { BillsQueryService } from '@modules/bills/application/services/query/bills-query.service';
+import { BillsRetryService } from '@modules/bills/application/services/retry/bills-retry.service';
 import { BillsUploadService } from '@modules/bills/application/services/upload/bills-upload.service';
 import {
 	FastifyAdapter,
@@ -32,6 +33,7 @@ describe('Bills (e2e)', () => {
 	let uploadFileSizeLimitBytes: number;
 	const uploadBillMock = jest.fn();
 	const listBillsMock = jest.fn();
+	const forceRetryByIdMock = jest.fn();
 	const getEnergyDashboardMock = jest.fn();
 	const getFinanceDashboardMock = jest.fn();
 
@@ -49,6 +51,10 @@ describe('Bills (e2e)', () => {
 			.useValue({
 				listBills: listBillsMock,
 				listLlmAttemptsByBillId: jest.fn(),
+			})
+			.overrideProvider(BillsRetryService)
+			.useValue({
+				forceRetryById: forceRetryByIdMock,
 			})
 			.overrideProvider(BillsDashboardsService)
 			.useValue({
@@ -73,6 +79,7 @@ describe('Bills (e2e)', () => {
 	afterEach(async () => {
 		uploadBillMock.mockReset();
 		listBillsMock.mockReset();
+		forceRetryByIdMock.mockReset();
 		getEnergyDashboardMock.mockReset();
 		getFinanceDashboardMock.mockReset();
 		if (app) await app.close();
@@ -125,7 +132,28 @@ describe('Bills (e2e)', () => {
 
 	it('echoes incoming x-request-id header', async () => {
 		listBillsMock.mockResolvedValue({
-			items: [],
+			items: [
+				{
+					id: 'bill-echo',
+					status: 'SUCCESS',
+					sha256: 'sha',
+					originalFilename: 'invoice.pdf',
+					fileSizeBytes: BigInt(10),
+					mimeType: 'application/pdf',
+					storageKey: 'sha.pdf',
+					customerNumber: null,
+					referenceMonth: null,
+					referenceMonthDate: null,
+					energyConsumptionKwh: null,
+					compensatedEnergyKwh: null,
+					totalAmountWithoutGdBrl: null,
+					gdSavingsBrl: null,
+					lastErrorCode: null,
+					lastErrorMessage: null,
+					createdAt: new Date('2026-01-01T00:00:00.000Z'),
+					updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+				},
+			],
 			pageInfo: { nextCursor: null, limit: 20 },
 		});
 
@@ -187,7 +215,26 @@ describe('Bills (e2e)', () => {
 		expect(uploadBillMock).not.toHaveBeenCalled();
 	});
 
-	it('GET /api/bills returns paged list payload', async () => {
+	it('GET /api/bills returns 400 with guidance when list is empty and no query params', async () => {
+		listBillsMock.mockResolvedValue({
+			items: [],
+			pageInfo: { nextCursor: null, limit: 20 },
+		});
+
+		const response = await app.inject({
+			method: 'GET',
+			url: '/api/bills',
+		});
+
+		expect(response.statusCode).toBe(400);
+		expect(response.json()).toMatchObject({
+			code: 'VALIDATION_ERROR',
+			message:
+				'No bills found. Upload a PDF using POST /api/bills with multipart field "file".',
+		});
+	});
+
+	it('GET /api/bills returns paged list payload when query params are provided', async () => {
 		listBillsMock.mockResolvedValue({
 			items: [],
 			pageInfo: { nextCursor: null, limit: 20 },
@@ -206,6 +253,46 @@ describe('Bills (e2e)', () => {
 		expect(listBillsMock).toHaveBeenCalledWith(
 			expect.objectContaining({ limit: '20' }),
 		);
+	});
+
+	it('POST /api/bills/:id/retry returns response when confirm=true', async () => {
+		forceRetryByIdMock.mockResolvedValue({
+			id: '11111111-1111-4111-8111-111111111111',
+			status: 'SUCCESS',
+			sha256: 'hash',
+			originalFilename: 'invoice.pdf',
+			fileSizeBytes: BigInt(9),
+			mimeType: 'application/pdf',
+			storageKey: 'hash.pdf',
+			createdAt: new Date('2026-01-01T00:00:00.000Z'),
+			updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+		});
+
+		const response = await app.inject({
+			method: 'POST',
+			url: '/api/bills/11111111-1111-4111-8111-111111111111/retry',
+			payload: { confirm: true },
+		});
+
+		expect(response.statusCode).toBe(201);
+		expect(response.json()).toMatchObject({
+			id: '11111111-1111-4111-8111-111111111111',
+			duplicated: false,
+		});
+		expect(forceRetryByIdMock).toHaveBeenCalledWith(
+			'11111111-1111-4111-8111-111111111111',
+		);
+	});
+
+	it('POST /api/bills/:id/retry rejects when confirm=true is missing', async () => {
+		const response = await app.inject({
+			method: 'POST',
+			url: '/api/bills/11111111-1111-4111-8111-111111111111/retry',
+			payload: {},
+		});
+
+		expect(response.statusCode).toBe(400);
+		expect(forceRetryByIdMock).not.toHaveBeenCalled();
 	});
 
 	it('GET /api/dashboards/energy returns paged dashboard payload', async () => {
