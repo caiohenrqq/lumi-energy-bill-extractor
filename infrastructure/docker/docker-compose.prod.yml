@@ -1,0 +1,84 @@
+name: lumi-energy-prod
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lumi_energy}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - lumi_postgres_prod_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-lumi_energy}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+  api:
+    image: ${API_IMAGE:?API_IMAGE is required}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: ${API_PORT:-3000}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?OPENAI_API_KEY is required}
+      APP_VERSION: ${APP_VERSION:-prod}
+      REQUEST_SUCCESS_LOG_SAMPLE_RATE: ${REQUEST_SUCCESS_LOG_SAMPLE_RATE:-0.25}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
+      RETRY_LLM_IF_ERROR: ${RETRY_LLM_IF_ERROR:-true}
+      RETRY_LLM_MAX_CHANCES: ${RETRY_LLM_MAX_CHANCES:-2}
+      UPLOAD_DIR: /var/lib/lumi/uploads
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - lumi_api_prod_uploads:/var/lib/lumi/uploads
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - internal
+
+volumes:
+  lumi_postgres_prod_data:
+  lumi_api_prod_uploads:
+
+networks:
+  internal:
+    driver: bridge
