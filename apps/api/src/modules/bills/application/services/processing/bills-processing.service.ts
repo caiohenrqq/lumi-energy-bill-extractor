@@ -13,6 +13,7 @@ import {
 } from '@modules/bills/application/ports/bills-repository.port';
 import { BillDerivedMetricsCalculator } from '@modules/bills/domain/bill-derived-metrics';
 import { BillLlmExtraction } from '@modules/bills/domain/bill-llm-extraction';
+import { detectPromptInjectionSignals } from '@modules/bills/domain/bill-llm-injection-signal';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { ERROR_CODES } from '@shared/constants/error-codes';
 import { LLM_ATTEMPT_STATUS } from '@shared/constants/llm-attempt-status';
@@ -86,6 +87,27 @@ export class BillsProcessingService {
 					filename: bill.originalFilename,
 					mimeType: bill.mimeType ?? 'application/pdf',
 				});
+				const injectionSignals = detectPromptInjectionSignals({
+					filename: bill.originalFilename,
+					raw: extraction.raw,
+				});
+				if (injectionSignals.suspicious) {
+					this.logger.warn(
+						{
+							event: 'llm.injection.suspected',
+							requestId,
+							billId: bill.id,
+							sha256: bill.sha256,
+							attemptNumber: attempt,
+							maxAttempts,
+							provider: sanitizeLogString(extraction.provider),
+							model: sanitizeLogString(extraction.model),
+							signalScore: injectionSignals.score,
+							indicators: capLogArray(injectionSignals.indicators),
+						},
+						'Potential prompt injection signal detected in LLM output.',
+					);
+				}
 				attemptProvider = extraction.provider;
 				attemptModel = extraction.model;
 				tokensInput = extraction.usage.inputTokens;

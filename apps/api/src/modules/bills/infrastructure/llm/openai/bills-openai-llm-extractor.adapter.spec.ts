@@ -75,7 +75,11 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 				}),
 			}),
 		);
-		expect(calledWith.input[0].content).toEqual(
+		const userInput = calledWith.input.find(
+			(item) =>
+				item.content.some((part) => part.type === 'input_file'),
+		);
+		expect(userInput?.content).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({
 					type: 'input_file',
@@ -86,6 +90,34 @@ describe('BillsOpenAiLlmExtractorAdapter', () => {
 				}),
 			]),
 		);
+	});
+
+	it('sanitizes filename before sending file to provider', async () => {
+		const client = createClient();
+		client.responses.create.mockResolvedValue({
+			output_text: '{"customer_number":"123"}',
+		});
+
+		const adapter = new BillsOpenAiLlmExtractorAdapter(client);
+		await adapter.extractFromPdf({
+			pdf: Buffer.from('%PDF-1.7', 'ascii'),
+			filename: 'evil\nname"; DROP TABLE bills; --.pdf',
+		});
+
+		const calledWith = client.responses.create.mock.calls[0]?.[0] as {
+			input: Array<{
+				content: Array<{ type: string; filename?: string }>;
+			}>;
+		};
+		const userInput = calledWith.input.find(
+			(item) =>
+				item.content.some((part) => part.type === 'input_file'),
+		);
+		const filePart = userInput?.content.find(
+			(part) => part.type === 'input_file',
+		);
+
+		expect(filePart?.filename).toBe('evil name DROP TABLE bills --.pdf');
 	});
 
 	it('uses null usage values when provider does not return token usage', async () => {
