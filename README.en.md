@@ -89,6 +89,8 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
   - Predictable structure improves maintenance, onboarding, and technical reviews.
   - Speeds up feature evolution with lower regression risk.
 
+<img width="3468" height="904" alt="mermaid-diagram(1)" src="https://github.com/user-attachments/assets/a401f2a5-bcba-449b-83cd-aa158c33b4b3" />
+
 #### 3. Defined Rules (what and why we enforce)
 
 - **Upload idempotency (cost + consistency)**:
