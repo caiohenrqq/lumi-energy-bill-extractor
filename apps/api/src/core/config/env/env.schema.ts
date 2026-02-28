@@ -27,5 +27,13 @@ export const envSchema = z.object({
 	DIRECT_URL: z.string().trim().min(1).optional(),
 	RETRY_LLM_IF_ERROR: booleanFromEnv.default(true),
 	RETRY_LLM_MAX_CHANCES: z.coerce.number().int().min(1).default(2),
+	RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1).default(60_000),
+	RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).default(120),
+	RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.default(8),
+	BLOCK_BOT_USER_AGENTS: booleanFromEnv.default(true),
 	OPENAI_API_KEY: z.string().trim().min(1),
 });

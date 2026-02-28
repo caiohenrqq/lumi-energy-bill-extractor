@@ -7,6 +7,7 @@ import { HttpLoggingInterceptor } from '@core/interceptors/http-logging.intercep
 import { createPinoHttpConfig } from '@core/logger/pino-http.config';
 import { RequestContextMiddleware } from '@core/request-context/request-context.middleware';
 import { RequestContextModule } from '@core/request-context/request-context.module';
+import { ProductionAbuseProtectionMiddleware } from '@core/security/production-abuse-protection.middleware';
 import { BillsModule } from '@modules/bills/bills.module';
 import { SystemModule } from '@modules/system/system.module';
 import {
@@ -54,7 +55,7 @@ import { LoggerModule } from 'nestjs-pino';
 export class AppModule implements NestModule {
 	configure(consumer: MiddlewareConsumer) {
 		consumer
-			.apply(RequestContextMiddleware)
+			.apply(RequestContextMiddleware, ProductionAbuseProtectionMiddleware)
 			.forRoutes({ path: '{*path}', method: RequestMethod.ALL });
 	}
 }

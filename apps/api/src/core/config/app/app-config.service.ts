@@ -63,6 +63,24 @@ export class AppConfigService {
 		return this.config.getOrThrow('RETRY_LLM_MAX_CHANCES', { infer: true });
 	}
 
+	get rateLimitWindowMs() {
+		return this.config.getOrThrow('RATE_LIMIT_WINDOW_MS', { infer: true });
+	}
+
+	get rateLimitMaxRequests() {
+		return this.config.getOrThrow('RATE_LIMIT_MAX_REQUESTS', { infer: true });
+	}
+
+	get rateLimitBillsMutationMaxRequests() {
+		return this.config.getOrThrow('RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS', {
+			infer: true,
+		});
+	}
+
+	get blockBotUserAgents() {
+		return this.config.getOrThrow('BLOCK_BOT_USER_AGENTS', { infer: true });
+	}
+
 	get isProduction() {
 		return this.nodeEnv === 'production';
 	}
