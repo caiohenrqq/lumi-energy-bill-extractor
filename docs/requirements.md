@@ -46,7 +46,7 @@ The system must send the following to the LLM provider (with document and vision
 The LLM must return exactly:
 
 - `customer_number` ("Customer Number")
-- `reference_month` (e.g., "JAN/2026", "SEP/2026")
+- `reference_month` (e.g., "SET/2024", "JAN/2026")
 - `electric_energy`
     - `quantity_kwh`
     - `value_brl`
@@ -67,7 +67,7 @@ The system must validate the LLM response:
 - Field types are correct (numbers and strings).
 - Monetary values and kWh values are non-negative.
 - Exception: `compensated_energy_gd_i.value_brl` may come negative in source bills because it is a credit line; the system must accept it and normalize it to absolute value for derived metrics.
-- `reference_month` follows the expected format (English `MMM/YYYY` only).
+- `reference_month` follows the expected format (`MMM/YYYY`) and may come in PT-BR or EN month tokens.
 
 If the response is invalid:
 

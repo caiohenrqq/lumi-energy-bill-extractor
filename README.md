@@ -140,7 +140,8 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
 
 ## Site ao Vivo
 
-- `https://lumi-energy-bill-extractor-api.vercel.app/`
+- Front-end (Vercel): `https://lumi-energy-bill-extractor-api.vercel.app/`
+- API base URL (Render): `https://lumi-energy-bill-extractor.onrender.com/api`
 - Observação: em plano free, a primeira requisição pode levar ~30-60s enquanto a API "acorda" (cold start).
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
