@@ -9,7 +9,7 @@
 		"build": "pnpm prisma:generate && nest build",
 		"format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
 		"start": "nest start",
-		"start:dev": "nest start --watch",
+		"start:dev": "sh -lc 'mkdir -p dist && ln -sf src/main.js dist/main.js && nest start --watch'",
 		"start:debug": "nest start --debug --watch",
 		"start:prod": "node dist/src/main.js",
 		"biome:check": "biome check src test",
