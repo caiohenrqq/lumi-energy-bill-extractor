@@ -109,6 +109,10 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
 - **Retry policy with configurable limit**:
   - Retry count is controlled via `RETRY_LLM_MAX_CHANCES`.
   - Prevents silent loops and keeps operational behavior predictable.
+- **Production abuse protection (token/cost safety)**:
+  - In `production`, the API applies IP-based rate limiting and robot/crawler user-agent blocking.
+  - High-cost routes (`POST /api/bills` and `POST /api/bills/:id/retry`) use a stricter limit bucket.
+  - Goal: reduce automated abuse and protect LLM token usage.
 - **Strict LLM response validation (data reliability)**:
   - Output is accepted only if it passes schema + domain constraints.
   - Protects dashboards and analytics from malformed or hallucinated data.
@@ -141,6 +145,24 @@ Detailed API behavior, endpoints, and operational specifics are documented in:
   - **Render**
 - **Selection rationale**:
   - The primary reason is cost: the system was designed to run with low resource usage and remain stable on these platforms.
+
+#### 5. Production Protection (what to configure)
+
+Set these values in your production environment (`apps/api/.env` or platform env panel):
+
+```bash
+NODE_ENV=production
+BLOCK_BOT_USER_AGENTS=true
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX_REQUESTS=120
+RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS=8
+```
+
+Recommended checklist:
+- Set `CORS_ORIGINS` to explicit domains (avoid `*` in production).
+- Ensure your proxy/CDN forwards `x-forwarded-for` correctly for IP-based limiting.
+- Monitor `429 RATE_LIMITED` responses and tune thresholds based on real traffic.
+- If legitimate crawlers must access the app, review `BLOCK_BOT_USER_AGENTS`.
 
 ## Live Website
 
@@ -212,6 +234,10 @@ Set these keys in `apps/api/.env`.
 | `RETRY_LLM_IF_ERROR` | No | Enables retry attempts when LLM extraction fails. | Defaults to `true`. |
 | `RETRY_LLM_MAX_CHANCES` | No | Maximum number of LLM attempts when retry is enabled. | Defaults to `2`. |
 | `REQUEST_SUCCESS_LOG_SAMPLE_RATE` | No | Sampling rate for successful HTTP request logs (`0..1`). | Defaults to `1` (log all successful requests). |
+| `RATE_LIMIT_WINDOW_MS` | No | Rate-limit window duration in ms (production). | Defaults to `60000` (60s). |
+| `RATE_LIMIT_MAX_REQUESTS` | No | Max requests per IP in the window (general bucket). | Defaults to `120`. |
+| `RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS` | No | Max requests per IP for `POST /api/bills` and `/retry` in the window. | Defaults to `8`. |
+| `BLOCK_BOT_USER_AGENTS` | No | Blocks known robot/crawler user-agents in production. | Defaults to `true`. |
 
 For full API-level env reference:
 - [apps/api/README.md](./apps/api/README.md)

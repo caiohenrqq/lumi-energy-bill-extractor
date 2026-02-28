@@ -76,11 +76,16 @@ Source of truth: [`src/core/config/env/env.schema.ts`](src/core/config/env/env.s
 | `DIRECT_URL` | No | none | Direct DB connection for Prisma migrations/CLI. | If missing, Prisma CLI falls back to `DATABASE_URL`. |
 | `RETRY_LLM_IF_ERROR` | No | `true` | Enables retry loop after LLM extraction failure. | Retry loop is enabled. |
 | `RETRY_LLM_MAX_CHANCES` | No | `2` | Max extraction attempts when retry is enabled. | Up to 2 attempts are executed. |
+| `RATE_LIMIT_WINDOW_MS` | No | `60000` | Rate-limit window duration in milliseconds (production only). | Uses 60-second windows. |
+| `RATE_LIMIT_MAX_REQUESTS` | No | `120` | Max requests per IP in each window (general bucket). | IPs are limited to 120 requests/60s. |
+| `RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS` | No | `8` | Max requests per IP for `POST /api/bills` and `/retry` in each window. | Upload/retry routes are more restrictive. |
+| `BLOCK_BOT_USER_AGENTS` | No | `true` | Blocks likely robot/crawler user-agents in production. | Robot-like user-agents are denied. |
 | `OPENAI_API_KEY` | Yes | none | API key for OpenAI extraction adapter. | Extraction fails if missing/invalid. |
 
 Notes:
 - Use `.env` for local runtime.
 - Use `.env.test` for DB-backed tests (`test:e2e:db`).
+- Abuse protection middleware is enabled only when `NODE_ENV=production`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

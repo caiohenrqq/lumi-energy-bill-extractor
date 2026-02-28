@@ -106,6 +106,10 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
 - **Política de retries com limite configurável**:
   - O número de tentativas é controlado por configuração (`RETRY_LLM_MAX_CHANCES`).
   - Isso evita loops silenciosos, limita custo com LLM e torna o comportamento operacional previsível.
+- **Proteção antiabuso em produção (token/custo)**:
+  - Em `production`, a API aplica rate limiting por IP e bloqueio de user-agents de robôs/crawlers.
+  - Rotas com maior custo (`POST /api/bills` e `POST /api/bills/:id/retry`) usam limite mais restritivo.
+  - Objetivo: reduzir abuso automatizado e proteger consumo de tokens.
 - **Validação rigorosa da resposta do LLM (confiabilidade de dados)**:
   - A saída só é aceita se cumprir schema e regras de domínio (ex.: formato de competência, valores válidos).
   - Isso reduz alucinação e protege a consistência dos dados usados em dashboard e análises.
@@ -137,6 +141,24 @@ O comportamento detalhado da API, endpoints e especificidades operacionais estã
   - **Render**
 - **Por quê?**
   - O motivo principal é custo: o sistema foi pensado para usar poucos recursos e se manter com tranquilidade nessas plataformas.
+
+#### 5. Proteção em Produção (o que configurar)
+
+Defina no ambiente de produção (`apps/api/.env` ou painel da plataforma):
+
+```bash
+NODE_ENV=production
+BLOCK_BOT_USER_AGENTS=true
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX_REQUESTS=120
+RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS=8
+```
+
+Checklist recomendado:
+- Configure `CORS_ORIGINS` com domínios explícitos (evite `*` em produção).
+- Garanta proxy/CDN enviando `x-forwarded-for` corretamente para rate limit por IP.
+- Monitore respostas `429 RATE_LIMITED` e ajuste limites conforme tráfego real.
+- Se o seu front for acessado por crawlers legítimos, revise `BLOCK_BOT_USER_AGENTS`.
 
 ## Site ao Vivo
 
@@ -208,6 +230,10 @@ Defina estas chaves em `apps/api/.env`.
 | `UPLOAD_DIR` | Não | Diretório de armazenamento local para arquivos. | Padrão: `uploads`. |
 | `RETRY_LLM_IF_ERROR` | Não | Habilita tentativas de reprocessamento quando a extração falha. | Padrão: `true`. |
 | `RETRY_LLM_MAX_CHANCES` | Não | Número máximo de tentativas de LLM. | Padrão: `2`. |
+| `RATE_LIMIT_WINDOW_MS` | Não | Janela de tempo (ms) do rate limit em produção. | Padrão: `60000` (60s). |
+| `RATE_LIMIT_MAX_REQUESTS` | Não | Máximo de requisições por IP na janela (bucket geral). | Padrão: `120`. |
+| `RATE_LIMIT_BILLS_MUTATION_MAX_REQUESTS` | Não | Máximo por IP para `POST /api/bills` e `/retry` na janela. | Padrão: `8`. |
+| `BLOCK_BOT_USER_AGENTS` | Não | Bloqueia user-agents de bots/crawlers em produção. | Padrão: `true`. |
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
