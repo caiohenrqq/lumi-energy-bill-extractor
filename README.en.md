@@ -3,7 +3,7 @@
 
 # Lumi Energy Bill Extractor
 
-<img width="1706" height="1006" alt="{F839084F-AE64-4D6F-8A71-901140CA1A87}" src="https://github.com/user-attachments/assets/c051605c-4b17-4e9b-8889-ec893d4e9a22" />
+![Recording 2026-02-28 at 17 20 37](https://github.com/user-attachments/assets/db9ab136-e181-4dc5-acde-a07a45e61e2f)
 
 <!-- TABLE OF CONTENTS -->
 <details>
