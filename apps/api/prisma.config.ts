@@ -2,7 +2,9 @@ import 'dotenv/config';
 import { defineConfig } from 'prisma/config';
 import { envSchema } from './src/core/config/env/env.schema';
 
-const validated = envSchema.pick({ DATABASE_URL: true }).parse(process.env);
+const validated = envSchema
+	.pick({ DATABASE_URL: true, DIRECT_URL: true })
+	.parse(process.env);
 
 export default defineConfig({
 	schema: 'prisma/schema.prisma',
@@ -10,6 +12,6 @@ export default defineConfig({
 		path: 'prisma/migrations',
 	},
 	datasource: {
-		url: validated.DATABASE_URL,
+		url: validated.DIRECT_URL ?? validated.DATABASE_URL,
 	},
 });

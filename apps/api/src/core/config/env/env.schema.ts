@@ -23,6 +23,7 @@ export const envSchema = z.object({
 	MAX_UPLOAD_MB: z.coerce.number().int().positive().default(10),
 	UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
 	DATABASE_URL: z.string().trim().min(1),
+	DIRECT_URL: z.string().trim().min(1).optional(),
 	RETRY_LLM_IF_ERROR: booleanFromEnv.default(true),
 	RETRY_LLM_MAX_CHANCES: z.coerce.number().int().min(1).default(2),
 	OPENAI_API_KEY: z.string().trim().min(1),
