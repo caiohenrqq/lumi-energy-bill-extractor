@@ -6,7 +6,6 @@ Technical README for the API app in `apps/api`.
 
 Root overview (monorepo-level) is documented in:
 - [../../README.md](../../README.md)
-- [../../README.en.md](../../README.en.md)
 
 ## Table of Contents
 
