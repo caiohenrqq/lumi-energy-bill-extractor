@@ -27,7 +27,7 @@
 	},
 	"keywords": [],
 	"author": "",
-	"license": "ISC",
+	"license": "MIT",
 	"packageManager": "pnpm@10.30.2",
 	"devDependencies": {
 		"@biomejs/biome": "2.4.4"
